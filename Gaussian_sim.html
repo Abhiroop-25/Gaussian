@@ -1,0 +1,2886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gaussian Lab: Complex Gaussian and Circular Symmetry</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js" onerror="document.write('<script src=&quot;https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.35.2/plotly.min.js&quot;><\/script>')"></script>
+<script>
+window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]], displayMath: [["\\[", "\\]"]] }, svg: { fontCache: "global" } };
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+:root{
+  --bg:#0c1020; --surface:#131a32; --border:#263052; --track:#2a3557;
+  --text:#e9edf8; --muted:#9aa5c4; --accent:#8593ff; --on-accent:#0c1020;
+  --display:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --serif:Newsreader,Georgia,"Times New Roman",serif;
+}
+body.light{
+  --bg:#e8ecf6; --surface:#ffffff; --border:#b6c1db; --track:#c2cce4;
+  --text:#0b1124; --muted:#3b4767; --accent:#3b3bdb; --on-accent:#ffffff;
+  background:radial-gradient(1100px 520px at 18% -8%,#f7f9fe 0,rgba(247,249,254,0) 70%),var(--bg);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--display);transition:background .2s,color .2s}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 28px}
+
+/* nav */
+.nav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+.nav .wrap{display:flex;align-items:center;gap:28px;height:62px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.05rem;text-decoration:none;letter-spacing:-.01em}
+.brand svg{width:26px;height:26px}
+.nav-links{display:flex;gap:22px;margin-right:auto}
+.nav-links a{color:var(--muted);text-decoration:none;font-size:.95rem;font-weight:500}
+.nav-links a:hover{color:var(--text)}
+
+button{font:inherit;color:var(--text);background:transparent;border:1px solid var(--border);border-radius:999px;padding:8px 16px;cursor:pointer;font-size:.9rem;font-weight:500;transition:background .15s,border-color .15s}
+button:hover{border-color:var(--muted)}
+button.active{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:48px;align-items:end;padding:64px 0 36px}
+.hero h1{margin:0;font-size:clamp(2.4rem,5.2vw,4.4rem);line-height:1.02;letter-spacing:-.035em;font-weight:700}
+.hero p{margin:20px 0 0;max-width:46ch;color:var(--muted);font-size:1.12rem;line-height:1.55}
+.hero-eq{border-left:2px solid var(--accent);padding:6px 0 6px 28px;font-size:1.35rem;overflow-x:auto}
+.hero-eq small{display:block;margin-top:6px;color:var(--muted);font-size:.9rem}
+
+/* workbench */
+.bench{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;padding-bottom:88px;scroll-margin-top:70px}
+.stage,.panel{background:var(--surface);border:1px solid var(--border);border-radius:18px}
+.stage{overflow:hidden}
+#plot{width:100%;height:min(74vh,680px);height:min(74svh,680px);min-height:460px;touch-action:none}
+.panel{padding:22px 22px 24px;align-self:start}
+@media (min-width:981px){.panel{position:sticky;top:78px;max-height:calc(100vh - 94px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--track) transparent}}
+.stack{display:grid;gap:20px;min-width:0;align-content:start}
+.stage{position:relative}
+.dot3d{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+.dot3d .drop{stroke:var(--text);stroke-width:1.5;stroke-dasharray:2 4;stroke-linecap:round;opacity:.75}
+.dot3d .halo{fill:var(--accent);opacity:.3}
+.dot3d .core{fill:#fff;stroke:var(--accent);stroke-width:3}
+.dot3d .floor{fill:var(--text);opacity:.55}
+.dot3d g{transition:opacity .15s}
+
+/* live probe: 2D map + readout */
+.probe{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:8px 30px;align-items:center;padding:18px 28px 20px 14px}
+.probe-plot{width:100%;max-width:470px;margin:0 auto;position:relative}
+.dot2d{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.dot2d .ch{stroke:#fff;stroke-opacity:.55;stroke-width:1;stroke-dasharray:1 3;stroke-linecap:round}
+.dot2d .halo{fill:var(--accent);opacity:.32}
+.dot2d .core{fill:#fff;stroke:var(--accent);stroke-width:3}
+#plot2d{width:100%;height:360px;touch-action:none}
+#plot2d .nsewdrag{cursor:crosshair!important}
+.probe-info h2{margin:0;font-size:1rem;font-weight:700;letter-spacing:-.01em}
+.probe-info .hint{margin:6px 0 0;color:var(--muted);font-size:.9rem;line-height:1.45;max-width:36ch}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 16px}
+.stat{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:10px 14px}
+.stat dt{font-size:.8rem;color:var(--muted)}
+.stat dd{margin:2px 0 0;font-size:1.4rem;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.meter-head{display:flex;justify-content:space-between;align-items:baseline;font-size:.9rem}
+.meter-head b{font-variant-numeric:tabular-nums}
+.bar{height:6px;margin-top:8px;border-radius:3px;background:var(--track);overflow:hidden}
+.bar i{display:block;height:100%;width:100%;border-radius:3px;background:var(--accent);transform-origin:left center;transform:scaleX(1)}
+.zone{margin:12px 0 0;color:var(--muted);font-size:.9rem}
+.group+.group{margin-top:22px;padding-top:20px;border-top:1px solid var(--border)}
+.group h2{margin:0 0 14px;font-size:1rem;font-weight:700;letter-spacing:-.01em}
+.ctl+.ctl{margin-top:12px}
+.ctl label{display:flex;justify-content:space-between;align-items:baseline;font-size:.92rem}
+.ctl em{font-style:normal;color:var(--muted);margin-left:4px}
+.value{font-variant-numeric:tabular-nums;color:var(--muted)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:22px;background:transparent;margin:2px 0 0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--accent) var(--p,50%),var(--track) var(--p,50%))}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--accent) var(--p,50%),var(--track) var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-7px;border-radius:50%;background:var(--accent);border:3px solid var(--surface);box-shadow:0 0 0 1px var(--accent)}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--accent);border:3px solid var(--surface);box-shadow:0 0 0 1px var(--accent)}
+.toggles{display:flex;flex-wrap:wrap;gap:8px}
+.reset{width:100%;margin-top:22px;border-radius:12px;padding:11px}
+
+/* theory */
+.theory{border-top:1px solid var(--border);padding:84px 0 96px;scroll-margin-top:62px}
+.theory-grid{display:grid;grid-template-columns:230px minmax(0,1fr);gap:64px}
+.toc{position:sticky;top:96px;align-self:start}
+.toc p{margin:0 0 12px;font-weight:700;font-size:.95rem}
+#toc-list{display:flex;flex-direction:column;border-left:1px solid var(--border)}
+#toc-list a{padding:7px 0 7px 16px;margin-left:-1px;border-left:2px solid transparent;color:var(--muted);text-decoration:none;font-size:.9rem;line-height:1.35}
+#toc-list a:hover{color:var(--text)}
+#toc-list a.on{color:var(--text);border-left-color:var(--accent)}
+.theory h2{margin:0 0 40px;font-size:clamp(2rem,3.6vw,2.9rem);letter-spacing:-.03em;line-height:1.05}
+.prose{max-width:68ch;font-family:var(--serif);font-size:1.12rem;line-height:1.78}
+.prose h3{margin:52px 0 12px;font-family:var(--display);font-size:1.4rem;letter-spacing:-.02em;line-height:1.2;scroll-margin-top:90px}
+.prose h3:first-child{margin-top:0}
+.prose p{margin:0 0 16px;color:color-mix(in srgb,var(--text) 86%,var(--bg))}
+.equation{margin:22px 0;padding:18px 20px;overflow-x:auto;text-align:center;background:var(--surface);border:1px solid var(--border);border-radius:12px;color:var(--text)}
+
+
+/* theory widgets */
+.widget{margin:26px 0 30px;padding:18px 20px 18px;background:var(--surface);border:1px solid var(--border);border-radius:16px;font-family:var(--display);font-size:1rem;line-height:1.4}
+.widget .ctls{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 24px;margin-bottom:10px}
+.widget .ctl+.ctl{margin-top:0}
+.widget .wplot{width:100%}
+.widget .wplot.short{height:300px}
+.wstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:12px}
+.chip{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:9px 14px}
+.chip span{display:block;font-size:.78rem;color:var(--muted)}
+.chip b{display:block;margin-top:2px;font-size:1.2rem;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.widget .wcap{margin:14px 0 0;font-family:var(--display);font-size:.88rem;line-height:1.5;color:var(--muted)}
+.prose strong{font-family:var(--display);font-weight:700;color:var(--text)}
+
+.curve{padding:18px 22px 10px}
+.curve h2{margin:0;font-size:1rem;font-weight:700;letter-spacing:-.01em}
+.curve .hint{margin:6px 0 8px;color:var(--muted);font-size:.9rem;line-height:1.45;max-width:60ch}
+.curve-ctls{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px 28px;margin:4px 0 6px}
+.curve-ctls .ctl+.ctl{margin-top:0}
+#plotCurve{width:100%;height:300px}
+.curve-wrap{position:relative}
+.curve-ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.curve-ov .cv{fill:none;stroke-linejoin:round;stroke-linecap:round}
+.curve-ov .cvx{stroke:var(--cx);stroke-width:2.6}
+.curve-ov .cvy{stroke:#ffd166;stroke-width:3}
+body.light .curve-ov .cvy{stroke:#d98200}
+.curve-ov .cvz{stroke:var(--muted);stroke-width:1;stroke-dasharray:1 4;stroke-linecap:round}
+.curve-ov .mk{stroke:#fff;stroke-width:2}
+.curve-ov .mkx{fill:var(--cx)}
+.curve-ov .mky{fill:#ffd166}
+body.light .curve-ov .mky{fill:#d98200}
+.curve-ov text{font-size:11px;font-weight:500;-webkit-user-select:none;user-select:none}
+.curve-ov .tx{fill:var(--cx)}.curve-ov .ty{fill:var(--cy)}.curve-ov .tz{fill:var(--cz)}
+footer{border-top:1px solid var(--border);padding:28px 0 40px;color:var(--muted);font-size:.9rem}
+
+@media (max-width:980px){
+  .hero{grid-template-columns:1fr;gap:28px;padding-top:44px}
+  .bench{grid-template-columns:1fr}
+  .probe{grid-template-columns:1fr;padding:16px 18px 20px}
+  .theory-grid{grid-template-columns:1fr}
+  .toc{display:none}
+}
+@media (max-width:560px){.wrap{padding:0 16px}.nav-links{gap:16px}.nav .wrap{gap:14px}}
+
+/* ===== mobile / touch hardening ===== */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+#plot,#plot2d,#plotCurve,.wplot{overflow:hidden;max-width:100%}
+.js-plotly-plot .main-svg,.js-plotly-plot canvas{display:block}
+.probe-plot{overflow:hidden}
+.dot2d,.dot3d{display:block}
+#plotCurve{touch-action:pan-y}
+input[type=range]{touch-action:pan-y}
+@media (pointer:coarse){
+  button{min-height:42px;padding:9px 16px}
+  input[type=range]{height:34px}
+  input[type=range]::-webkit-slider-thumb{width:26px;height:26px;margin-top:-11px}
+  input[type=range]::-moz-range-thumb{width:20px;height:20px}
+}
+@media (max-width:980px){
+  /* controls directly under the 3D plot so you can see what they change */
+  .stack{display:contents}
+  .s3d{order:1}.panel{order:2}.stage.probe{order:3}.stage.curve{order:4}
+}
+@media (max-width:720px){
+  .hero{padding:32px 0 20px;gap:20px}
+  .hero p{font-size:1rem}
+  .hero-eq{padding-left:18px;font-size:1.1rem}
+  .bench{gap:16px;padding-bottom:56px}
+  #plot{height:min(112vw,520px);min-height:320px}
+  .panel{padding:18px 16px 20px}
+  .probe{padding:14px 12px 16px;gap:14px}
+  .curve{padding:16px 14px 8px}
+  #plotCurve{height:280px}
+  .stat dd{font-size:1.2rem}
+  .widget{padding:14px 12px}
+  .widget .wplot.short{height:260px}
+  .prose{font-size:1.02rem;line-height:1.7}
+  .theory{padding:56px 0 64px}
+  .theory h2{margin-bottom:28px}
+  .equation{padding:14px 10px}
+}
+@media (max-width:480px){
+  .brand span{display:none}
+  .nav .wrap{height:56px}
+  .nav-links{gap:14px}
+}
+.stage,.probe-plot,#plot,#plot2d,#plotCurve{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.lockrow{display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}
+.lockmsg{color:var(--muted);font-size:.85rem}
+button:disabled{opacity:.45;cursor:default}
+.dot3d g.locked .core,.dot2d.locked .core{fill:var(--accent);stroke:#fff}
+.dot3d g.locked .halo,.dot2d.locked .halo{opacity:.5}
+@media (pointer:coarse){
+  input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px}
+  input[type=range]::-moz-range-track{height:6px;border-radius:3px}
+  input[type=range]::-webkit-slider-thumb{width:28px;height:28px;margin-top:-11px;border:3px solid var(--surface);box-shadow:0 1px 6px rgba(0,0,0,.35),0 0 0 1px var(--accent)}
+  input[type=range]::-moz-range-thumb{width:22px;height:22px}
+  input[type=range]{height:36px;margin:0}
+  .nav{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--bg)}
+  body{transition:none}
+  /* the 3D plot and contour map capture touch to rotate / drag, so leave a strip that scrolls the page */
+  .s3d{padding-right:30px}
+  .probe-plot{padding-right:26px}
+  .s3d::after,.probe-plot::after{content:"";position:absolute;right:10px;top:50%;height:56px;width:4px;margin-top:-28px;border-radius:2px;background:var(--track);pointer-events:none}
+  .s3d,.probe-plot{touch-action:pan-y}
+  .stage.curve,.widget{touch-action:pan-y}
+}
+
+/* ===== clean mobile layout ===== */
+@media (max-width:720px){
+  .nav .wrap{height:52px;gap:12px}
+  .brand svg{width:24px;height:24px}
+  .nav-links a{font-size:.88rem}
+  #theme{padding:6px 12px;min-height:36px;font-size:.82rem}
+
+  .hero{padding:22px 0 14px;gap:14px}
+  .hero h1{font-size:1.85rem;line-height:1.08;letter-spacing:-.03em}
+  .hero p{margin-top:10px;font-size:.95rem;line-height:1.5}
+  .hero-eq{border:1px solid var(--border);border-radius:14px;background:var(--surface);padding:6px 12px;font-size:.95rem;text-align:center}
+  .hero-eq small{display:none}
+
+  .bench{gap:12px;padding-bottom:40px}
+  .stage,.panel{border-radius:16px}
+  #plot{height:min(104vw,460px);min-height:300px}
+
+  /* controls */
+  .panel{padding:6px 16px 16px}
+  .group+.group{margin-top:0;padding-top:16px;border-top:0}
+  .group{padding:12px 0 6px}
+  .group+.group{border-top:1px solid var(--border)}
+  .group h2{margin:0 0 6px;font-size:.72rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+  .ctl+.ctl{margin-top:6px}
+  .ctl label{font-size:.95rem;font-weight:500;align-items:center}
+  .ctl em{opacity:.8}
+  .ctl .value{background:var(--bg);border:1px solid var(--border);border-radius:999px;padding:2px 10px;font-size:.85rem;color:var(--text);min-width:56px;text-align:center}
+  .toggles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .toggles button{border-radius:12px;padding:10px 6px;font-size:.84rem;min-height:44px}
+  .reset{margin-top:14px;border-radius:12px;min-height:44px;color:var(--muted)}
+
+  /* live point */
+  .probe{padding:14px 14px 16px;gap:12px}
+  .probe-info .hint,.curve .hint{display:none}
+  .probe-info h2,.curve h2{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+  .stats{gap:8px;margin:10px 0 12px}
+  .stat{padding:8px 12px;border-radius:12px}
+  .stat dt{font-size:.74rem}
+  .stat dd{font-size:1.15rem}
+  .lockrow{margin-top:12px}
+  .lockrow button{min-height:40px;border-radius:12px}
+
+  .curve{padding:14px 14px 6px}
+  .curve-ctls{gap:2px 20px}
+  #plotCurve{height:260px}
+
+  .theory{padding:44px 0 56px}
+  .theory h2{font-size:1.8rem}
+  .prose h3{margin-top:36px;font-size:1.2rem}
+  footer{padding:20px 0 32px}
+}
+
+/* ===== covariance readout, plot hint ===== */
+.sigma{margin-top:14px;background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:12px 14px}
+.sig-title{font-size:.78rem;color:var(--muted);margin-bottom:8px}
+.sig-title span{color:var(--accent);font-weight:700;margin-left:4px}
+.sig-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;position:relative;padding:0 10px}
+.sig-grid::before,.sig-grid::after{content:"";position:absolute;top:0;bottom:0;width:6px;border:2px solid var(--muted);opacity:.6}
+.sig-grid::before{left:0;border-right:0;border-radius:6px 0 0 6px}
+.sig-grid::after{right:0;border-left:0;border-radius:0 6px 6px 0}
+.sig-grid b{font-size:1.05rem;font-variant-numeric:tabular-nums;text-align:center;padding:4px 0}
+.sig-meta{display:flex;justify-content:space-between;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:.8rem;color:var(--muted)}
+.sig-meta b{color:var(--text);font-variant-numeric:tabular-nums;margin-left:3px}
+.hint3d{position:absolute;left:12px;bottom:10px;z-index:2;pointer-events:none;font-size:.78rem;color:var(--muted);background:color-mix(in srgb,var(--surface) 88%,transparent);border:1px solid var(--border);border-radius:999px;padding:5px 12px;transition:opacity .5s}
+.hint3d.gone{opacity:0}
+@media (max-width:720px){
+  .hint3d{left:10px;bottom:8px;font-size:.74rem}
+}
+
+/* ===== circular symmetry ===== */
+.circ{border-top:1px solid var(--border);padding:72px 0 8px;scroll-margin-top:62px}
+.circ h2{margin:0 0 16px;font-size:clamp(1.8rem,3.4vw,2.6rem);letter-spacing:-.03em;line-height:1.05}
+.circ .lead,.circ .note{max-width:68ch;margin:0 0 22px;font-family:var(--serif);font-size:1.1rem;line-height:1.7;color:color-mix(in srgb,var(--text) 86%,var(--bg))}
+.circ .note{margin:6px 0 0}
+.cs-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.cs-act{display:flex;gap:8px;flex-wrap:wrap}
+.cs-act button{border-radius:12px;padding:7px 14px}
+.badge{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;border:1px solid var(--border);background:var(--bg);font-size:.86rem;font-weight:500}
+.badge i{width:8px;height:8px;border-radius:50%;background:#e5534b;transition:background .25s}
+.badge.ok i{background:#2fbf8f}
+.cs-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:560px;margin:4px 0 14px}
+.cs-row button{border-radius:12px;padding:8px 6px;font-size:.86rem}
+.cs-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.cs-pane{background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:10px 10px 8px;min-width:0}
+.cs-pane h4{margin:0 4px 6px;font-size:.8rem;font-weight:600;letter-spacing:.01em;text-transform:none;color:var(--muted)}
+.cs-pane canvas{display:block;width:100%;aspect-ratio:1/1;touch-action:pan-y}
+.cs .wstats{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+@media (max-width:900px){
+  .cs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .cs>*{grid-column:1/-1;margin:0}
+  .cs-grid{display:contents}
+  .cs .cs-pane.big{order:1}
+  .cs .cs-pane.big canvas{max-width:520px;margin:0 auto}
+  .cs>.cs-ctl{order:2}
+  .cs .cs-pane:not(.big){grid-column:auto;order:3}
+  .cs>.wstats{order:4}
+  .cs>.wcap{order:5}
+}
+@media (max-width:560px){
+  .cs{grid-template-columns:1fr}
+  .cs .cs-pane:not(.big){grid-column:1/-1}
+  .cs-pane canvas.wide{aspect-ratio:4/3}
+}
+@media (max-width:720px){
+  .circ{padding:44px 0 0}
+  .circ .lead,.circ .note{font-size:1.02rem}
+}
+
+
+/* light mode polish: higher contrast, card depth, clearer controls (reads well on a projector) */
+body.light .stage,body.light .panel,body.light .widget,body.light .equation{border-color:var(--border);box-shadow:0 1px 2px rgba(11,17,36,.07),0 8px 24px rgba(11,17,36,.08)}
+body.light .nav{background:color-mix(in srgb,#f7f9fe 92%,transparent);border-bottom-color:var(--border);box-shadow:0 4px 16px rgba(11,17,36,.06)}
+body.light .nav-links a{color:var(--muted)}
+body.light .nav-links a:hover{color:var(--text)}
+body.light button{border-color:#8f9cbd;background:#fff}
+body.light button:hover{border-color:var(--accent);background:#eef1fc}
+body.light button.active{background:var(--accent);border-color:var(--accent);color:#fff}
+body.light button:disabled{background:transparent;border-color:var(--border)}
+body.light .stat,body.light .chip,body.light .cs-pane,body.light .badge,body.light .sigma{border-color:var(--border)}
+body.light .stat,body.light .chip{box-shadow:0 1px 2px rgba(11,17,36,.05)}
+body.light .group+.group{border-top-color:var(--border)}
+body.light input[type=range]::-webkit-slider-runnable-track{height:5px}
+body.light input[type=range]::-moz-range-track{height:5px}
+body.light .ctl .value,body.light .value{color:var(--text);font-weight:600}
+body.light .hint,body.light .zone,body.light .wcap,body.light .hint3d{color:var(--muted)}
+body.light .hint3d{border-color:var(--border)}
+body.light .ptag rect{stroke-opacity:1;stroke-width:1.4}
+body.light .lead,body.light .note{color:#1a223b}
+
+.dot3d .hl{fill:none;stroke:var(--text);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;opacity:.85}
+
+.equation.fit{overflow:visible}
+@media (max-width:720px){
+  .equation.fit{padding:14px 8px;font-size:.92rem}
+  .cs .ctls{grid-template-columns:1fr;gap:12px;margin-bottom:12px}
+  .cs .ctl label{gap:12px}
+  .cs .cs-row{max-width:none}
+}
+
+/* circular symmetry: clean phone layout */
+@media (max-width:560px){
+  /* row 1: scatter on the left, sliders on the right; then presets, plots, results */
+  .cs{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:10px}
+  .cs-ctl{display:contents}
+  .cs .cs-pane.big{grid-column:1;order:1;display:flex;flex-direction:column}
+  .cs .cs-pane.big canvas{margin:auto 0}
+  .cs-ctl .ctls{grid-column:2;order:1;grid-template-columns:1fr;align-content:space-between;gap:8px;margin:0;min-width:0}
+  .cs-ctl .cs-row{grid-column:1/-1;order:2}
+  .cs .ctl label{flex-direction:column;align-items:flex-start;gap:3px;font-size:.84rem;line-height:1.25}
+  .cs .ctl label .value{min-width:0;font-size:.76rem;padding:2px 9px;border-radius:999px;border:1px solid var(--border);background:var(--bg)}
+  .cs .ctl:nth-child(2) em{display:none}
+  .cs .ctl input[type=range]{margin-top:4px}
+  .cs-top{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .cs-top .badge{grid-column:1/-1;display:flex;justify-content:center;text-align:center;font-size:.84rem;padding:7px 12px}
+  .cs-act{display:contents}
+  .cs-act button{width:100%;padding:11px 8px;font-size:.9rem}
+  .cs-pane{padding:10px 8px 6px;border-radius:12px}
+  .cs-pane h4{margin:0 4px 4px;font-size:.78rem;letter-spacing:.01em}
+  .cs .cs-pane.big canvas{max-width:none}
+  .cs .cs-pane:not(.big) canvas:not(.wide){max-width:300px;margin:0 auto}
+  .cs-pane canvas.wide{aspect-ratio:16/10}
+  .cs .cs-row{margin:0;gap:6px}
+  .cs .cs-row button{padding:11px 4px;font-size:.84rem}
+  .cs .wstats{grid-template-columns:1fr 1fr;gap:8px;margin-top:0}
+  .cs .wstats{margin-top:2px}
+  .cs .chip{padding:8px 12px;display:flex;flex-direction:column;justify-content:space-between;gap:2px}
+  .cs .chip span{font-size:.72rem;line-height:1.25}
+  .cs .chip b{font-size:1.1rem;margin-top:0}
+  #csRose{aspect-ratio:10/9}
+  .widget.cs .wcap{font-size:.8rem;margin:0}
+}
+
+:root{--cx:#8593ff;--cy:#ffd166;--cz:#3fd0a6}
+body.light{--cx:#3b3bdb;--cy:#a86400;--cz:#087a5b}
+.coord{position:absolute;left:10px;top:8px;z-index:2;pointer-events:none;display:flex;gap:6px}
+.coord span{--c:var(--text);display:inline-flex;align-items:baseline;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--c) 55%,transparent);background:color-mix(in srgb,var(--surface) 90%,transparent);font-size:.78rem;line-height:1.2;white-space:nowrap}
+.coord i{font-style:normal;font-weight:800;color:var(--c)}
+.coord b{min-width:3.1em;text-align:right;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text)}
+.coord .cx,.stat.cx{--c:var(--cx)}.coord .cy,.stat.cy{--c:var(--cy)}.coord .cz,.stat.cz{--c:var(--cz)}
+.stat.cx,.stat.cy,.stat.cz{border-left:3px solid var(--c)}
+.stat.cx dt,.stat.cy dt,.stat.cz dt{color:var(--c);font-weight:600}
+#pxValue{color:var(--cx)}#pyValue{color:var(--cy)}
+@media (max-width:720px){.coord{left:8px;top:6px;gap:4px}.coord span{padding:3px 8px;gap:4px;font-size:.7rem}}
+/* coordinate tag that rides directly on the tracked point */
+.ptag{pointer-events:none}
+.ptag rect{fill:color-mix(in srgb,var(--surface) 92%,transparent);stroke:var(--accent);stroke-opacity:.75;stroke-width:1}
+.ptag text{font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums;fill:var(--text);-webkit-user-select:none;user-select:none}
+.ptag .lx{fill:var(--cx);font-weight:800}.ptag .ly{fill:var(--cy);font-weight:800}.ptag .lz{fill:var(--cz);font-weight:800}
+@media (max-width:720px){.ptag text{font-size:10.5px}}
+
+/* ===== clean & tidy polish ===== */
+::selection{background:color-mix(in srgb,var(--accent) 35%,transparent)}
+.eyebrow{margin:0 0 12px;font-size:.76rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.hero .eyebrow{margin:0 0 14px;max-width:none;font-size:.76rem;line-height:1.2;color:var(--accent)}
+.hero p:not(.eyebrow){max-width:52ch}
+.nav-links a{white-space:nowrap;padding:6px 0;border-bottom:2px solid transparent;transition:color .15s,border-color .15s}
+.nav-links a:hover{border-bottom-color:var(--accent)}
+.stage,.panel{box-shadow:0 1px 0 rgba(255,255,255,.03) inset,0 10px 30px rgba(0,0,0,.22)}
+.group h2,.stat dt{font-weight:600}
+.equation{border-left:3px solid var(--accent);border-radius:12px;padding:20px 22px}
+.theory .eyebrow,.circ .eyebrow{margin-bottom:10px}
+.circ h2,.theory h2{max-width:22ch;text-wrap:balance}
+.circ h2{margin-bottom:18px}
+.prose{max-width:64ch;font-size:1.07rem;line-height:1.75;counter-reset:sec}
+.prose h3{display:flex;align-items:baseline;gap:12px;counter-increment:sec;margin:48px 0 14px;padding-top:28px;border-top:1px solid var(--border);font-size:1.3rem;font-weight:700}
+.prose h3:first-child{padding-top:0;border-top:0}
+.prose h3::before{content:counter(sec,decimal-leading-zero);flex:none;font-size:.8rem;font-weight:700;letter-spacing:.08em;color:var(--accent);font-variant-numeric:tabular-nums}
+.prose p{margin:0 0 14px}
+.toc p{font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
+#toc-list a{font-size:.92rem;transition:color .15s,border-color .15s}
+#toc-list a.on{font-weight:600}
+.circ{padding-bottom:56px}
+@media (min-width:721px){
+  .hero{padding:72px 0 44px}
+  .hero p:not(.eyebrow){margin-top:18px}
+  .group h2,.probe-info h2,.curve h2{font-size:1.05rem;font-weight:700;letter-spacing:-.01em;text-transform:none;color:var(--text)}
+  .circ{padding:84px 0 88px}
+  .hero h1,.circ h2,.theory h2{font-size:clamp(2rem,3.6vw,2.8rem);line-height:1.1;letter-spacing:-.03em;font-weight:700;max-width:22ch}
+}
+@media (max-width:720px){
+  .eyebrow{font-size:.7rem;margin-bottom:8px}
+  .hero h1,.circ h2,.theory h2{font-size:1.8rem;line-height:1.1;max-width:none}
+  .prose h3{margin:36px 0 12px;padding-top:22px;font-size:1.15rem}
+  .circ{padding-bottom:36px}
+}
+body.light .equation{border-left-color:var(--accent)}
+#theme{white-space:nowrap}
+
+/* ===== consistent heading positions ===== */
+.card-head{grid-column:1/-1}
+.card-head h2{margin:0;font-size:1.05rem;font-weight:700;letter-spacing:-.01em}
+.card-head .hint{margin:6px 0 0;max-width:60ch;color:var(--muted);font-size:.9rem;line-height:1.45}
+.probe{padding:18px 22px 20px}
+.theory h2,.circ h2{margin:0 0 20px}
+.theory-head{margin-bottom:36px}
+.theory-head h2{margin-bottom:0}
+.sim-head{position:relative;padding:84px 0 22px;scroll-margin-top:62px}
+.sim-head::before{content:"";position:absolute;top:0;left:calc(50% - 50vw);width:100vw;border-top:1px solid var(--border)}
+.sim-head .eyebrow{margin:0 0 10px}
+.sim-head h2{margin:0 0 20px;max-width:22ch;text-wrap:balance}
+.sim-head .lead{max-width:68ch;margin:0;font-family:var(--serif);font-size:1.1rem;line-height:1.7;color:color-mix(in srgb,var(--text) 86%,var(--bg))}
+@media (min-width:721px){
+  .sim-head h2{font-size:clamp(2rem,3.6vw,2.8rem);line-height:1.1;letter-spacing:-.03em;font-weight:700}
+}
+@media (max-width:720px){
+  .sim-head{padding:44px 0 16px}
+  .sim-head h2{font-size:1.8rem;line-height:1.1;letter-spacing:-.03em;font-weight:700;max-width:none;margin-bottom:16px}
+  .sim-head .lead{font-size:1.02rem}
+}
+@media (max-width:720px){
+  .probe{padding:14px 14px 16px}
+  .card-head .hint{display:none}
+  .probe .card-head h2{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+  .theory-head{margin-bottom:24px}
+}
+.probe .card-head{margin-bottom:10px}
+.plot-title{position:absolute;top:0;left:0;z-index:3;pointer-events:none;margin:0;padding:16px 22px 0;font-size:1.05rem;font-weight:700;letter-spacing:-.01em}
+
+/* ---- circular symmetry: clean two-pane desktop layout, single column on phones ---- */
+.cs-grid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px}
+.cs-pane{padding:14px 14px 12px}
+.cs-pane canvas{aspect-ratio:1/1;width:100%;max-height:520px}
+@media (max-width:900px){
+  .cs{display:flex;flex-direction:column;gap:14px}
+  .cs>*{margin:0}
+  .cs-grid{display:flex;flex-direction:column;gap:14px}
+  .cs .cs-pane.big{order:initial}
+  .cs-pane canvas{max-width:440px;margin:0 auto}
+}
+@media (max-width:560px){
+  .cs{display:flex;flex-direction:column;gap:14px}
+  .cs-ctl{display:block}
+  .cs .cs-pane.big{display:block}
+  .cs .cs-pane.big canvas,.cs .cs-pane:not(.big) canvas:not(.wide){max-width:none;margin:0 auto}
+  .cs-ctl .ctls{display:grid;grid-template-columns:1fr;gap:14px;margin:0 0 14px}
+  .cs .ctl label{flex-direction:row;align-items:center;gap:12px;font-size:.92rem}
+  .cs .ctl:nth-child(2) em{display:inline}
+  .cs-top{display:flex;flex-direction:column;align-items:stretch;gap:10px}
+  .cs-act{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .cs .cs-row{margin:0}
+  .cs-pane h4{font-size:.8rem}
+}
+
+.cs-grid{grid-template-columns:minmax(0,1fr)}
+.cs-pane.big canvas{max-width:560px;margin:0 auto}
+#px{--accent:var(--cx)}
+#py{--accent:#ffd166}
+body.light #py{--accent:#d98200}
+.nav .wrap{position:relative}
+.nav-title{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-weight:700;font-size:1.02rem;letter-spacing:-.01em;white-space:nowrap;pointer-events:none}
+@media (min-width:1180px){.nav-title{display:block}}
+
+/* ---- centred hero title ---- */
+.hero{position:relative;grid-template-columns:1fr;justify-items:center;text-align:center;gap:34px;padding:88px 0 56px}
+.hero::before{content:"";position:absolute;left:50%;top:0;width:min(900px,100%);height:100%;transform:translateX(-50%);background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 22%,transparent),transparent);opacity:.55;pointer-events:none;z-index:0}
+.hero>*{position:relative;z-index:1;min-width:0}
+.hero .eyebrow{display:inline-block;margin:0 0 20px;padding:6px 14px;border:1px solid var(--border);border-radius:999px;background:var(--surface);letter-spacing:.16em}
+.hero h1{font-size:clamp(2.6rem,7.4vw,5.6rem);line-height:1.02;letter-spacing:-.04em;margin:0 auto}
+.hero h1 .grad{background:linear-gradient(100deg,var(--accent),#3fd0a6);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+.hero p:not(.eyebrow){margin:24px auto 0;max-width:52ch;font-size:1.15rem}
+.hero-eq{border:1px solid var(--border);border-left:1px solid var(--border);border-radius:18px;background:var(--surface);padding:20px 36px;font-size:1.3rem;text-align:center;max-width:100%}
+.hero-eq small{margin-top:4px}
+@media (max-width:980px){.hero{padding:56px 0 36px;gap:26px}}
+@media (max-width:720px){
+  .hero{padding:40px 0 26px;gap:20px}
+  .hero h1{font-size:clamp(2.1rem,10.4vw,2.9rem);line-height:1.06}
+  .hero p:not(.eyebrow){font-size:1rem;margin-top:16px}
+  .hero-eq{padding:10px 16px;border-radius:14px;font-size:1rem}
+  .hero .eyebrow{margin-bottom:14px;padding:5px 12px}
+}
+.plot-title h2{margin:0;font-size:1.1rem;font-weight:700;letter-spacing:-.01em}
+.plot-title .plot-eq{margin-top:6px;color:var(--muted);font-size:1.02rem;overflow:hidden}
+@media (max-width:720px){.plot-title{padding:14px 16px 0}.plot-title h2{font-size:1rem}.plot-title .plot-eq{font-size:.88rem}}
+
+/* ===== circular symmetry: axis cuts vs circular ghost ===== */
+:root{--ghost:#b87bff}
+body.light{--ghost:#7a2fd6}
+.cs-cuts{display:grid;gap:12px;align-content:start;min-width:0}
+.cs .cs-pane canvas.cut{aspect-ratio:2/1;max-width:none;max-height:none;margin:0;width:100%}
+.cs-leg{display:flex;flex-wrap:wrap;gap:6px 18px;padding:2px 6px;font-size:.8rem;color:var(--muted)}
+.cs-leg span{display:inline-flex;align-items:center;gap:7px}
+.cs-leg i{display:inline-block;width:22px;border-top:3px solid var(--c);border-radius:2px}
+.cs-leg .gh i{border-top-style:dashed;box-shadow:0 0 0 3px color-mix(in srgb,var(--ghost) 28%,transparent)}
+@media (min-width:901px){.cs-grid{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}}
+@media (max-width:900px){.cs .cs-pane canvas.cut{aspect-ratio:16/10}}
+</style>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Gaussian Lab home">
+      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--accent)"/><path d="M4 24c6 0 7-15 12-15s6 15 12 15" stroke="var(--on-accent)" stroke-width="2.6" stroke-linecap="round"/></svg>
+      <span>Gaussian Lab</span>
+    </a>
+    <nav class="nav-links" aria-label="Sections"><a href="#sim">Gaussian</a><a href="#circular">Symmetry</a><a href="#theory">Theory</a></nav>
+    <button id="theme">Light mode</button>
+  </div>
+</header>
+
+<main id="top">
+  <div class="wrap">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">Interactive lesson</p>
+        <h1>Complex Gaussian<br><span class="grad">and Circular Symmetry</span></h1>
+      </div>
+    </section>
+
+    <div class="sim-head">
+      <p class="eyebrow">Simulation</p>
+      <h2 id="sim-title">Complex Gaussian</h2>
+      <p class="lead">A complex Gaussian \(Z=X+iY\) is set by its mean, the variances of \(X\) and \(Y\), and the correlation between them.</p>
+    </div>
+
+    <section class="bench" id="sim" aria-labelledby="sim-title">
+      <div class="stack">
+        <div class="stage s3d"><div class="plot-title"><h2>Joint Density Surface  f(x, y)</h2><div class="plot-eq">\( f(x,y) = A\,e^{-\frac12 d^{T}\Sigma^{-1}d} \)</div></div><div id="plot" aria-label="Interactive 3D Gaussian plot"></div>
+          <div class="hint3d" id="hint3d" aria-hidden="true"></div>
+          <svg id="dot3d" class="dot3d" aria-hidden="true"><g id="dot3dG"><path id="hlX" class="hl"/><path id="hlY" class="hl"/><path id="hlZ" class="hl"/><line id="dropLine" class="drop" x1="0" y1="0" x2="0" y2="0"/><circle id="floorDot" class="floor" r="3"/><circle id="dotHalo" class="halo" r="14"/><circle id="dotCore" class="core" r="6.5"/><g id="tag3" class="ptag"></g></g></svg></div>
+
+        <div class="stage probe">
+          <div class="card-head"><h2>Contour Map (Real vs Imag)</h2>
+            <p class="hint">Hover to preview a point, then right-click to place it and lock it (on a phone, just tap). Works on the 3D surface, the contour map and the curves.</p></div>
+          <div class="probe-plot"><div id="plot2d" aria-label="Live 2D contour map of the Gaussian"></div>
+            <svg class="dot2d" aria-hidden="true"><line id="chV" class="ch"/><line id="chH" class="ch"/><circle id="dot2dHalo" class="halo" r="14"/><circle id="dot2dCore" class="core" r="6.5"/><g id="tag2" class="ptag"></g></svg></div>
+          <div class="probe-info">
+            <dl class="stats">
+              <div class="stat cx"><dt>Real (x)</dt><dd id="rdX">0.00</dd></div>
+              <div class="stat cy"><dt>Imag (y)</dt><dd id="rdY">0.00</dd></div>
+              <div class="stat cz"><dt>z = f(x,y)</dt><dd id="rdF">1.000</dd></div>
+              <div class="stat"><dt>Distance</dt><dd id="rdK">0.00 σ</dd></div>
+            </dl>
+            <div class="meter-head"><span>Height vs peak</span><b id="rdPct">100%</b></div>
+            <div class="bar"><i id="rdBar"></i></div>
+            <p class="zone" id="rdZone">Inside 1σ</p>
+            <div class="lockrow"><button id="unlock" disabled>Release point</button><span id="lockMsg" class="lockmsg"></span></div>
+          </div>
+        </div>
+
+        <div class="stage curve">
+          <h2>2D Cross-Sections</h2>
+          <p class="hint">The blue curve is the surface cut along x at the dot's y, and the yellow curve is the cut along y at the dot's x. Hover or drag along a curve, the 3D surface or the contour map and all three dots follow the same point.</p>
+          <div class="curve-ctls">
+            <div class="ctl"><label for="px"><span>Real part <em>x₀</em></span><span id="pxValue" class="value">0.00</span></label>
+<input id="px" type="range" min="-4" max="4" step="0.01" value="0"></div>
+            <div class="ctl"><label for="py"><span>Imag part <em>y₀</em></span><span id="pyValue" class="value">0.00</span></label>
+<input id="py" type="range" min="-4" max="4" step="0.01" value="0"></div>
+          </div>
+          <div class="curve-wrap">
+            <div id="plotCurve" aria-label="2D Gaussian curves cut from the 3D surface"></div>
+            <svg class="curve-ov" aria-hidden="true">
+              <defs><clipPath id="cvClip"><rect id="cvClipRect" x="0" y="0" width="0" height="0"/></clipPath></defs>
+              <g clip-path="url(#cvClip)"><line id="cvZ" class="cvz"/><path id="cvX" class="cv cvx"/><path id="cvY" class="cv cvy"/></g>
+              <circle id="cvMx" class="mk mkx" r="5.5"/><circle id="cvMy" class="mk mky" r="5.5"/>
+              <text id="cvTz" class="tz" text-anchor="end"></text><text id="cvTx" class="tx"></text><text id="cvTy" class="ty" text-anchor="end"></text>
+            </svg>
+          </div>
+        </div>
+
+      </div>
+
+      <aside class="panel">
+        <div class="group">
+          <div class="sigma" aria-live="polite">
+            <div class="sig-title">Covariance Matrix <span>Σ</span></div>
+            <div class="sig-grid">
+              <b id="sg11">1.00</b><b id="sg12">0.00</b>
+              <b id="sg21">0.00</b><b id="sg22">1.00</b>
+            </div>
+            <div class="sig-meta"><span>σx <b id="sgx">1.00</b></span><span>σy <b id="sgy">1.00</b></span><span>Peak <b id="sgp">1.00</b></span></div>
+          </div>
+        </div>
+        <div class="group">
+          <h2>Mean</h2>
+          <div class="ctl"><label for="mux"><span>Mean x <em>μx</em></span><span id="muxValue" class="value">0.0</span></label>
+<input id="mux" type="range" min="-1.5" max="1.5" step="0.01" value="0"></div>
+          <div class="ctl"><label for="muy"><span>Mean y <em>μy</em></span><span id="muyValue" class="value">0.0</span></label>
+<input id="muy" type="range" min="-1.5" max="1.5" step="0.01" value="0"></div>
+        </div>
+        <div class="group">
+          <h2>Covariance</h2>
+          <div class="ctl"><label for="varx"><span>Variance x <em>σx²</em></span><span id="varxValue" class="value">1.00</span></label>
+<input id="varx" type="range" min="0.1" max="1.5" step="0.01" value="1"></div>
+          <div class="ctl"><label for="vary"><span>Variance y <em>σy²</em></span><span id="varyValue" class="value">1.00</span></label>
+<input id="vary" type="range" min="0.1" max="1.5" step="0.01" value="1"></div>
+          <div class="ctl"><label for="rho"><span>Correlation <em>ρ</em></span><span id="rhoValue" class="value">0.00</span></label>
+<input id="rho" type="range" min="-0.9" max="0.9" step="0.01" value="0"></div>
+        </div>
+        <div class="group">
+          <h2>Amplitude</h2>
+          <div class="ctl"><label for="amp"><span>Amplitude <em>A</em></span><span id="ampValue" class="value">1.00</span></label>
+<input id="amp" type="range" min="0.2" max="1.5" step="0.01" value="1"></div>
+        </div>
+        <div class="group">
+          <h2>View</h2>
+          <div class="toggles">
+            <button id="contours" class="active" aria-pressed="true">Contours</button>
+            <button id="grid" class="active" aria-pressed="true">Axes &amp; grid</button>
+            <button id="rotate" aria-pressed="false">Auto-rotate</button>
+          </div>
+        </div>
+        <button id="reset" class="reset">Reset</button>
+      </aside>
+    </section>
+  </div>
+
+  <section class="circ" id="circular" aria-labelledby="circ-title">
+    <div class="wrap">
+      <p class="eyebrow">Demonstration</p>
+      <h2 id="circ-title">Circular Symmetry</h2>
+      <p class="lead">A complex Gaussian \(Z=X+iY\) is circularly symmetric when direction does not matter: \(e^{i\theta}Z\sim Z\) for every angle \(\theta\). The plot below marks one point \(z\) and its copies rotated by 45° steps. The bold curve is the contour where the density equals \(f(z)\). With equal variances and no correlation every copy lies on that contour, so the density is the same at every angle. Break either condition and the copies leave it.</p>
+
+      <div class="widget cs" id="wcirc">
+        <div class="cs-top">
+          <span class="badge ok" id="csBadge"><i></i><span id="csBadgeT">Circularly symmetric</span></span>
+        </div>
+
+        <div class="cs-grid">
+          <div class="cs-pane big"><h4>Complex plane: z and its rotations e<sup>iθ</sup>z</h4><canvas id="csScatter" aria-label="Scatter plot of complex Gaussian samples being rotated"></canvas></div>
+          <div class="cs-cuts">
+            <div class="cs-pane"><h4>Cut along the real axis: f(x, 0)</h4><canvas id="csCutX" class="cut" aria-label="Density cut along the real axis compared with the circular case"></canvas></div>
+            <div class="cs-pane"><h4>Cut along the imaginary axis: f(0, y)</h4><canvas id="csCutY" class="cut" aria-label="Density cut along the imaginary axis compared with the circular case"></canvas></div>
+            <div class="cs-leg"><span style="--c:var(--cx)"><i></i>x cut</span><span style="--c:var(--cy)"><i></i>y cut</span><span class="gh" style="--c:var(--ghost)"><i></i>circular case (ghost)</span></div>
+          </div>
+                  </div>
+
+        <div class="cs-ctl">
+          <div class="ctls">
+            <div class="ctl"><label for="csTh"><span>Rotation <em>θ</em></span><span id="csThV" class="value">0°</span></label>
+<input id="csTh" type="range" min="0" max="360" step="1" value="0"></div>
+            <div class="ctl"><label for="csImb"><span>Variance split <em>σx² : σy²</em></span><span id="csImbV" class="value">0.50 : 0.50</span></label>
+<input id="csImb" type="range" min="0.5" max="0.9" step="0.01" value="0.5"></div>
+            <div class="ctl"><label for="csRho"><span>Correlation <em>ρ</em></span><span id="csRhoV" class="value">0.00</span></label>
+<input id="csRho" type="range" min="-0.8" max="0.8" step="0.02" value="0"></div>
+          </div>
+          <div class="cs-row" id="csPre" role="group" aria-label="Presets">
+            <button type="button" data-p="0.5,0">Circular</button>
+            <button type="button" data-p="0.85,0">Unequal</button>
+            <button type="button" data-p="0.5,0.75">Correlated</button>
+          </div>
+        </div>
+
+        <div class="wstats">
+          <div class="chip"><span>f(z)</span><b id="csVx">0.000</b></div>
+          <div class="chip"><span>f(z′), z′ = e<sup>iθ</sup>z</span><b id="csVy">0.000</b></div>
+          <div class="chip"><span>max f − min f over rotations</span><b id="csC">0.000</b></div>
+          <div class="chip"><span>|E[Z²]| (pseudo-covariance)</span><b id="csP">0.00</b></div>
+        </div>
+      </div>
+
+      <div class="equation fit" style="margin-top:26px">
+        \[
+        \begin{aligned}
+        f_Z(x,y)&=\frac{1}{\pi\sigma^2}\,e^{-(x^2+y^2)/\sigma^2}\\
+        Z&=Re^{i\Phi},\qquad R\perp\Phi\\
+        R&\sim\text{Rayleigh},\qquad \Phi\sim\mathcal U[0,2\pi)
+        \end{aligned}
+        \]
+      </div>
+      <p class="note">The density depends only on \(|z|\), so the phase is uniform and independent of the magnitude. This is why a Rayleigh-fading channel coefficient with no line-of-sight path has a Rayleigh magnitude and a uniform phase.</p>
+    </div>
+  </section>
+
+  <section class="theory" id="theory" aria-labelledby="theory-title">
+    <div class="wrap theory-head">
+      <p class="eyebrow">Theory</p>
+      <h2 id="theory-title">Key Concepts</h2>
+    </div>
+    <div class="wrap theory-grid">
+      <nav class="toc" aria-label="On this page"><p>On this page</p><div id="toc-list"></div></nav>
+      <div>
+        <div class="prose">
+                    <h3>Complex Gaussian Variable</h3>
+                    <p>
+                        A complex variable \(Z=X+iY\) has a real part \(X\) and an imaginary part \(Y\).
+                        We study it as the 2D vector \([X,Y]^T\).
+                    </p>
+
+                    <h3>Mean and Covariance</h3>
+                    <p>The mean sets the center of the surface. The covariance sets its spread and tilt.</p>
+
+                    <div class="equation">
+                        \[
+                        \mathbb{E}[Z]=\mu_X+i\mu_Y,
+                        \qquad
+                        \Sigma=
+                        \begin{bmatrix}
+                        \sigma_X^2 & \rho\sigma_X\sigma_Y\\
+                        \rho\sigma_X\sigma_Y & \sigma_Y^2
+                        \end{bmatrix}
+                        \]
+                    </div>
+
+                    <h3>Joint Density</h3>
+                    <p>The surface height is</p>
+
+                    <div class="equation">
+                        \[
+                        f(x,y)=A\exp\left(-\tfrac12 d^T\Sigma^{-1}d\right),
+                        \qquad
+                        d=\begin{bmatrix}x-\mu_X\\ y-\mu_Y\end{bmatrix}
+                        \]
+                    </div>
+
+                    <p>\(A\) is the peak height. Larger variances widen the surface and \(\rho\) tilts it. For a normalized probability density, \(A=1/\big(2\pi\sqrt{\det\Sigma}\big)\); here \(A\) is a free slider so the shape is easy to see.</p>
+
+                    <h3>Circular Symmetry</h3>
+                    <p>A Gaussian \(Z\) is circularly symmetric when it has zero mean, and \(X\) and \(Y\) have equal variance and are uncorrelated:</p>
+
+                    <div class="equation">
+                        \[
+                        \mathbb{E}[Z]=0,
+                        \qquad
+                        \operatorname{Var}(X)=\operatorname{Var}(Y)=\frac{\sigma^2}{2},
+                        \qquad
+                        \operatorname{Cov}(X,Y)=0
+                        \]
+                    </div>
+
+                    <p>The surface is then round and centered at the origin, and rotating \(Z\) does not change its distribution: \(e^{i\theta}Z\sim Z\).</p>
+
+                    <h3>Cross-Sections</h3>
+                    <p>Cutting the surface along \(x\) or \(y\) gives a curve with the shape of a 1D Gaussian:</p>
+
+                    <div class="equation">
+                        \[
+                        f(x)=\frac{1}{\sigma\sqrt{2\pi}}
+                        \exp\!\left(-\frac{(x-\mu)^2}{2\sigma^2}\right)
+                        \]
+                    </div>
+
+                    <p>\(\mu\) is the center and \(\sigma\) is the width. When \(\rho\neq0\), a cut at a fixed \(y\) is centered at \(\mu_X+\rho\frac{\sigma_X}{\sigma_Y}(y-\mu_Y)\) and has width \(\sigma_X\sqrt{1-\rho^2}\), so it shifts and narrows as the cut moves.</p>
+
+                    <h3>Q-Function</h3>
+                    <p>\(Q(x)\) is the probability that a standard normal variable exceeds \(x\). For \(X\sim\mathcal N(\mu,\sigma^2)\):</p>
+
+                    <div class="equation">
+                        \[
+                        P(X>a)=Q\!\left(\frac{a-\mu}{\sigma}\right)
+                        \]
+                    </div>
+
+                    <div class="widget" id="wq">
+                        <div class="ctls">
+                            <div class="ctl"><label for="qmu"><span>Mean <em>μ</em></span><span id="qmuV" class="value">0.0</span></label>
+<input id="qmu" type="range" min="-2" max="2" step="0.1" value="0"></div>
+                            <div class="ctl"><label for="qsg"><span>Std. dev. <em>σ</em></span><span id="qsgV" class="value">1.0</span></label>
+<input id="qsg" type="range" min="0.5" max="2" step="0.1" value="1"></div>
+                            <div class="ctl"><label for="qa"><span>Threshold <em>a</em></span><span id="qaV" class="value">1.0</span></label>
+<input id="qa" type="range" min="-3" max="5" step="0.1" value="1"></div>
+                        </div>
+                        <div id="plotQpdf" class="wplot short" aria-label="Gaussian density with shaded upper tail"></div>
+                        <div class="wstats">
+                            <div class="chip"><span>Standardized t = (a−μ)/σ</span><b id="qt">1.00</b></div>
+                            <div class="chip"><span>P(X &gt; a) = Q(t)</span><b id="qval">0.1587</b></div>
+                            <div class="chip"><span>P(X ≤ a) = 1 − Q(t)</span><b id="qcdf">0.8413</b></div>
+                        </div>
+                        <p class="wcap">The shaded area to the right of \(a\) equals \(Q(t)\).</p>
+                    </div>
+
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+        (() => {
+            const coarse = window.matchMedia("(pointer: coarse)").matches;
+            const LIM = 4;
+            const n = coarse ? 40 : 64;
+
+            const values = Array.from(
+                { length: n },
+                (_, i) => -LIM + (2 * LIM * i) / (n - 1)
+            );
+
+            const X = values.map(() => [...values]);
+
+            const Y = values.map((_, i) =>
+                values.map(() => values[i])
+            );
+
+            /* the 3D surface rotates with the left button only: right-button (and ctrl/alt) drags would pan or zoom it, so they are blocked.
+               Right-click still places a point through the contextmenu event. */
+            (() => {
+                const box = document.getElementById("plot");
+                let blocked = false;
+                const isDown = (e) => e.button === 2 || (e.button === 0 && (e.ctrlKey || e.altKey));
+                window.addEventListener("mousedown", (e) => {
+                    if (box.contains(e.target) && isDown(e)) { blocked = true; e.stopImmediatePropagation(); }
+                }, true);
+                window.addEventListener("mousemove", (e) => {
+                    if (!blocked) { return; }
+                    if (e.buttons === 0) { blocked = false; return; }
+                    e.stopImmediatePropagation();
+                }, true);
+                window.addEventListener("mouseup", () => { blocked = false; }, true);
+            })();
+
+            const initialCamera = {
+                eye: {
+                    x: 1.55,
+                    y: 1.55,
+                    z: 1.15
+                },
+                center: {
+                    x: 0,
+                    y: 0,
+                    z: 0
+                },
+                up: {
+                    x: 0,
+                    y: 0,
+                    z: 1
+                }
+            };
+
+            let contoursOn = true;
+            let gridOn = true;
+            let rotating = false;
+            let rotateTimer = null;
+            let rotBusy = false;
+
+            const $ = (id) => document.getElementById(id);
+
+            const controls = {
+                mux: $("mux"),
+                muy: $("muy"),
+                varx: $("varx"),
+                vary: $("vary"),
+                rho: $("rho"),
+                amp: $("amp")
+            };
+
+            const valuesEl = {
+                mux: $("muxValue"),
+                muy: $("muyValue"),
+                varx: $("varxValue"),
+                vary: $("varyValue"),
+                rho: $("rhoValue"),
+                amp: $("ampValue")
+            };
+
+            function params() {
+                return Object.fromEntries(
+                    Object.entries(controls).map(([key, element]) => [
+                        key,
+                        Number(element.value)
+                    ])
+                );
+            }
+
+            function gaussian({
+                mux,
+                muy,
+                varx,
+                vary,
+                rho,
+                amp
+            }) {
+                const det = varx * vary * (1 - rho * rho);
+
+                return Y.map((row, i) =>
+                    row.map((y, j) => {
+                        const dx = X[i][j] - mux;
+                        const dy = y - muy;
+
+                        const q =
+                            (
+                                vary * dx * dx
+                                - 2 * rho * Math.sqrt(varx * vary) * dx * dy
+                                + varx * dy * dy
+                            ) / det;
+
+                        return amp * Math.exp(-0.5 * q);
+                    })
+                );
+            }
+
+            function palette() {
+                const light = document.body.classList.contains("light");
+                return light
+                    ? { paper: "rgba(0,0,0,0)", scene: "#eef1f9", grid: "#aab7d4", line: "#43506f", text: "#0b1124", contour: "#ffffffcc", zcontour: "#ffffffaa", muted: "#3b4767", accent: "#3b3bdb", halo: "rgba(59,59,219,0.30)", drop: "#0b1124" }
+                    : { paper: "rgba(0,0,0,0)", scene: "#171f3a", grid: "#2a3557", line: "#7683aa", text: "#e9edf8", contour: "#ffffff55", zcontour: "#ffffff44", muted: "#9aa5c4", accent: "#8593ff", halo: "rgba(133,147,255,0.32)", drop: "#ffffffdd" };
+            }
+
+            function layout(camera) {
+                const p = palette();
+                const amplitude = params().amp;
+
+                return {
+                    margin: {
+                        l: 0,
+                        r: 0,
+                        b: 0,
+                        t: 8
+                    },
+
+                    paper_bgcolor: p.paper,
+                    plot_bgcolor: p.paper,
+                    hovermode: "closest",
+ font: { family: "Bricolage Grotesque, system-ui, sans-serif", color: p.text },
+
+                    scene: {
+                        dragmode: "turntable",
+                        aspectmode: "cube",
+                        camera: camera || initialCamera,
+
+                        xaxis: {
+                            title: {
+                                text: gridOn ? "Real" : "",
+                                font: {
+                                    family: "Bricolage Grotesque, system-ui, sans-serif",
+                                    size: 12,
+                                    color: p.muted
+                                }
+                            },
+                            range: [-LIM, LIM],
+                            showbackground: gridOn,
+                            backgroundcolor: p.scene,
+                            showgrid: gridOn,
+                            gridcolor: p.grid,
+                            zeroline: false,
+                            showline: false,
+                            ticks: gridOn ? "outside" : "",
+                            tickfont: { family: "Bricolage Grotesque, system-ui, sans-serif", size: 11, color: p.muted },
+                            tickvals: gridOn ? [-3, -2, -1, 0, 1, 2, 3] : [],
+                            showticklabels: gridOn,
+                            showspikes: false
+                        },
+
+                        yaxis: {
+                            title: {
+                                text: gridOn ? "Imaginary" : "",
+                                font: {
+                                    family: "Bricolage Grotesque, system-ui, sans-serif",
+                                    size: 12,
+                                    color: p.muted
+                                }
+                            },
+                            range: [-LIM, LIM],
+                            showbackground: gridOn,
+                            backgroundcolor: p.scene,
+                            showgrid: gridOn,
+                            gridcolor: p.grid,
+                            zeroline: false,
+                            showline: false,
+                            ticks: gridOn ? "outside" : "",
+                            tickfont: { family: "Bricolage Grotesque, system-ui, sans-serif", size: 11, color: p.muted },
+                            tickvals: gridOn ? [-3, -2, -1, 0, 1, 2, 3] : [],
+                            showticklabels: gridOn,
+                            showspikes: false
+                        },
+
+                        zaxis: {
+                            title: {
+                                text: gridOn ? "f(x,y)" : "",
+                                font: {
+                                    family: "Bricolage Grotesque, system-ui, sans-serif",
+                                    size: 12,
+                                    color: p.muted
+                                }
+                            },
+                            range: [0, 1.5],
+                            tick0: 0,
+                            dtick: 0.2,
+                            showbackground: gridOn,
+                            backgroundcolor: p.scene,
+                            showgrid: gridOn,
+                            gridcolor: p.grid,
+                            zeroline: gridOn,
+                            zerolinecolor: p.line,
+                            showline: gridOn,
+                            linecolor: p.line,
+                            ticks: gridOn ? "outside" : "",
+                            tickfont: { family: "Bricolage Grotesque, system-ui, sans-serif", size: 11, color: p.muted },
+                            showticklabels: gridOn,
+                            showspikes: false
+                        }
+                    }
+                };
+            }
+
+            function surfaceTrace() {
+                const p = palette();
+
+                return {
+                    type: "surface",
+                    x: X,
+                    y: Y,
+                    z: gaussian(params()),
+
+                    colorscale: [
+                        [0, "#232a8f"],
+                        [0.45, "#2f7fd6"],
+ [0.75, "#12b5a0"],
+                        [1, "#f6e86a"]
+                    ],
+
+                    showscale: false,
+
+                    contours: {
+                        x: {
+                            show: contoursOn,
+                            color: p.contour,
+                            width: contoursOn ? 2.2 : 0,
+                            highlight: false,
+                            highlightcolor: p.text,
+                            highlightwidth: 1.5
+                        },
+
+                        y: {
+                            show: contoursOn,
+                            color: p.contour,
+                            width: contoursOn ? 2.2 : 0,
+                            highlight: false,
+                            highlightcolor: p.text,
+                            highlightwidth: 1.5
+                        },
+
+                        z: {
+                            show: contoursOn,
+                            color: p.zcontour,
+                            width: contoursOn ? 2.2 : 0,
+                            highlight: false,
+                            highlightcolor: p.text,
+                            highlightwidth: 1.5,
+                            usecolormap: false
+                        }
+                    },
+
+                    lighting: {
+                        ambient: 0.9,
+                        diffuse: 0.25,
+                        specular: 0,
+                        roughness: 1
+                    },
+
+                    hoverinfo: "skip"
+                };
+            }
+
+            function baseAxisTraces() {
+                if (!gridOn) {
+                    return [];
+                }
+
+                const p = palette();
+
+                return [
+                    {
+                        type: "scatter3d",
+                        mode: "lines",
+                        x: [-LIM, LIM],
+                        y: [0, 0],
+                        z: [0, 0],
+                        line: {
+                            color: p.line,
+                            width: 6
+                        },
+                        hoverinfo: "skip",
+                        showlegend: false
+                    },
+
+                    {
+                        type: "scatter3d",
+                        mode: "lines",
+                        x: [0, 0],
+                        y: [-LIM, LIM],
+                        z: [0, 0],
+                        line: {
+                            color: p.line,
+                            width: 6
+                        },
+                        hoverinfo: "skip",
+                        showlegend: false
+                    }
+                ];
+            }
+
+
+            /* ================= live probe: 3D dot + 2D contour map ================= */
+            const plot2d = $("plot2d");
+            const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            const SIGMAS = [1, 2, 3];
+            const SCALE = [[0, "#232a8f"], [0.45, "#2f7fd6"], [0.75, "#12b5a0"], [1, "#f6e86a"]];
+
+            const probe = {
+                cur: { x: 0, y: 0 },
+                tgt: { x: 0, y: 0 },
+                pinned: false,
+                raf: null,
+                last: 0,
+                redraw2D: false,
+                version: 0
+            };
+
+            const rd = {
+                x: $("rdX"), y: $("rdY"), f: $("rdF"), k: $("rdK"),
+                pct: $("rdPct"), bar: $("rdBar"), zone: $("rdZone")
+            };
+
+            function densityAt(p, x, y) {
+                const det = p.varx * p.vary * (1 - p.rho * p.rho);
+                const dx = x - p.mux;
+                const dy = y - p.muy;
+                const q = (
+                    p.vary * dx * dx
+                    - 2 * p.rho * Math.sqrt(p.varx * p.vary) * dx * dy
+                    + p.varx * dy * dy
+                ) / det;
+                return { q, f: p.amp * Math.exp(-0.5 * q) };
+            }
+
+            /* sigma ellipses: mu + k * L * [cos t, sin t], L = Cholesky factor of the covariance */
+            function ellipseData(p) {
+                const sx = Math.sqrt(p.varx);
+                const sy = Math.sqrt(p.vary);
+                const l21 = p.rho * sy;
+                const l22 = sy * Math.sqrt(1 - p.rho * p.rho);
+                const steps = 120;
+                const tTop = Math.atan2(l22, l21);
+
+                const line = { x: [], y: [] };
+                const label = { x: [], y: [], text: [] };
+
+                SIGMAS.forEach((k) => {
+                    for (let i = 0; i <= steps; i++) {
+                        const t = (2 * Math.PI * i) / steps;
+                        const c = Math.cos(t);
+                        const s = Math.sin(t);
+                        line.x.push(p.mux + k * sx * c);
+                        line.y.push(p.muy + k * (l21 * c + l22 * s));
+                    }
+                    line.x.push(null);
+                    line.y.push(null);
+
+                    label.x.push(p.mux + k * sx * Math.cos(tTop));
+                    label.y.push(p.muy + k * (l21 * Math.cos(tTop) + l22 * Math.sin(tTop)));
+                    label.text.push(k + "σ");
+                });
+
+                return { line, label };
+            }
+
+            /* 2D view grows with the spread so the 3σ ellipse is always visible */
+            const view2D = { R: LIM, axis: values };
+
+            function updateView2D(p) {
+                view2D.R = LIM;
+                const m2 = coarse ? 72 : 120;
+                view2D.axis = Array.from({ length: m2 }, (_, i) => -LIM + (2 * LIM * i) / (m2 - 1));
+            }
+
+            function niceStep(R) {
+                return 1;
+            }
+
+            function gaussianView(p) {
+                return view2D.axis.map((y) =>
+                    view2D.axis.map((x) => densityAt(p, x, y).f)
+                );
+            }
+
+            function traces2D() {
+                const p = params();
+                const pal = palette();
+                const { x, y } = probe.cur;
+                const ell = ellipseData(p);
+                const R = view2D.R;
+
+                return [
+                    {   /* 0: filled contours */
+                        type: "contour",
+                        x: view2D.axis,
+                        y: view2D.axis,
+                        z: gaussianView(p),
+                        colorscale: SCALE,
+                        zmin: 0,
+                        zmax: p.amp,
+                        showscale: false,
+                        contours: {
+                            coloring: "fill",
+                            showlines: true,
+                            start: p.amp * 0.1,
+                            end: p.amp * 0.95,
+                            size: p.amp * 0.1
+                        },
+                        line: { color: pal.contour, width: 1.1, smoothing: 1.3 },
+                        hoverinfo: "none"
+                    },
+                    {   /* 1: 1σ, 2σ, 3σ ellipses */
+                        type: "scatter",
+                        mode: "lines",
+                        x: ell.line.x,
+                        y: ell.line.y,
+                        line: { color: "rgba(255,255,255,0.8)", width: 1.2, dash: "dash" },
+                        hoverinfo: "skip",
+                        showlegend: false
+                    },
+                    {   /* 2: ellipse labels */
+                        type: "scatter",
+                        mode: "text",
+                        x: ell.label.x,
+                        y: ell.label.y,
+                        text: ell.label.text,
+                        textposition: "top center",
+                        textfont: { size: 11, color: "rgba(255,255,255,0.9)" },
+                        hoverinfo: "skip",
+                        showlegend: false
+                    }
+                ];
+            }
+
+            function layout2D() {
+                const pal = palette();
+
+                const R = view2D.R;
+
+                const axis = (title) => ({
+                    range: [-R, R],
+                    tick0: 0,
+                    dtick: niceStep(R),
+                    title: { text: title, font: { size: 12, color: pal.muted }, standoff: 4 },
+                    tickfont: { size: 11, color: pal.muted },
+                    ticks: "outside",
+                    ticklen: 4,
+                    tickcolor: pal.grid,
+                    showgrid: false,
+                    zeroline: false,
+                    showline: true,
+                    linecolor: pal.grid,
+                    mirror: true,
+                    fixedrange: true,
+                    constrain: "domain"
+                });
+
+                return {
+                    margin: { l: 40, r: 12, t: 10, b: 38 },
+                    paper_bgcolor: pal.paper,
+                    plot_bgcolor: pal.paper,
+                    font: { family: "Bricolage Grotesque, system-ui, sans-serif", color: pal.text },
+                    dragmode: false,
+                    hovermode: false,
+                    showlegend: false,
+                    xaxis: axis("Real (x)"),
+                    yaxis: { ...axis("Imag (y)"), scaleanchor: "x", scaleratio: 1 }
+                };
+            }
+
+            let r2dBusy = null;
+            let r2dAgain = false;
+            let r2dLight = null;
+            /* true when the theme changed since the last full draw (needs a full react) */
+            function r2dTheme() {
+                const l = document.body.classList.contains("light");
+                const changed = r2dLight !== l;
+                r2dLight = l;
+                return changed;
+            }
+
+            function render2D() {
+                if (r2dBusy) {
+                    r2dAgain = true;
+                    return r2dBusy;
+                }
+
+                updateView2D(params());
+
+                const fast = plot2d.data && plot2d.data.length === 3 && plot2d._fullLayout && !r2dTheme(plot2d);
+                const tr = traces2D();
+                r2dBusy = (fast
+                    ? Plotly.restyle(plot2d, {
+                        z: [tr[0].z],
+                        zmax: [tr[0].zmax],
+                        "contours.start": [tr[0].contours.start],
+                        "contours.end": [tr[0].contours.end],
+                        "contours.size": [tr[0].contours.size]
+                    }, [0]).then(() => Plotly.restyle(plot2d, {
+                        x: [tr[1].x, tr[2].x],
+                        y: [tr[1].y, tr[2].y],
+                        text: [null, tr[2].text]
+                    }, [1, 2]))
+                    : Plotly.react(plot2d, tr, layout2D(), {
+                        responsive: false,
+                        displayModeBar: false
+                    })).catch(() => {}).then(() => {
+                    r2dBusy = null;
+                    overlay2Sig = "";
+                    if (r2dAgain) {
+                        r2dAgain = false;
+                        render2D();
+                    }
+                });
+
+                return r2dBusy;
+            }
+
+            /* ---- coordinate tag attached to the dot (3D surface and 2D map).
+               Sits above the point so a finger never covers it, flips below near the top edge
+               and is clamped inside the plot so it stays readable on phones. ---- */
+            var tag3, tag2;
+            function makeTag(g) {
+                const NS = "http://www.w3.org/2000/svg";
+                const mk = (n) => document.createElementNS(NS, n);
+                const rect = mk("rect"), text = mk("text");
+                rect.setAttribute("rx", 9);
+                g.appendChild(rect); g.appendChild(text);
+                const val = {};
+                ["x", "y", "z"].forEach((k, i) => {
+                    const l = mk("tspan"), v = mk("tspan");
+                    l.setAttribute("class", "l" + k);
+                    l.textContent = k + " ";
+                    if (i) { l.setAttribute("dx", 9); }
+                    text.appendChild(l); text.appendChild(v);
+                    val[k] = v;
+                });
+                const tag = { g, key: "", w: 70, h: 22, ok: false };
+                tag.set = (vals, knownW) => {
+                    const key = vals.join("|");
+                    if (key === tag.key) { return; }
+                    tag.key = key;
+                    ["x", "y", "z"].forEach((k, i) => { val[k].textContent = vals[i]; });
+                    /* the 3D and 2D tags show the same text, so the second one reuses the first one's width
+                       (one forced layout per frame instead of several) */
+                    let w = knownW ? knownW - 18 : 0;
+                    if (!w) {
+                        try { w = text.getComputedTextLength(); } catch (e) { w = 0; }
+                    }
+                    tag.ok = w > 0;
+                    tag.w = (w || key.length * 7) + 18;
+                    rect.setAttribute("width", tag.w);
+                    rect.setAttribute("height", tag.h);
+                    text.setAttribute("x", 8);
+                    text.setAttribute("y", 15);
+                };
+                tag.place = (px, py, W, H) => {
+                    if (!tag.ok) {
+                        try {
+                            const bw = text.getBBox().width;
+                            if (bw > 0) { tag.ok = true; tag.w = bw + 18; rect.setAttribute("width", tag.w); }
+                        } catch (e) { /* not rendered yet */ }
+                    }
+                    let x = Math.max(4, Math.min(W - tag.w - 4, px - tag.w / 2));
+                    let y = py - tag.h - 20;
+                    if (y < 4) { y = py + 20; }
+                    y = Math.max(4, Math.min(H - tag.h - 4, y));
+                    g.setAttribute("transform", "translate(" + x.toFixed(1) + " " + y.toFixed(1) + ")");
+                };
+                return tag;
+            }
+            tag3 = makeTag($("tag3"));
+            tag2 = makeTag($("tag2"));
+
+            const setTxt = (el, t) => { if (el._t !== t) { el._t = t; el.textContent = t; } };
+
+            function paintProbe() {
+                const p = params();
+                const { x, y } = probe.cur;
+                const { q, f } = densityAt(p, x, y);
+                const k = Math.sqrt(q);
+
+                setTxt(rd.x, x.toFixed(2));
+                setTxt(rd.y, y.toFixed(2));
+                setTxt(rd.f, f.toFixed(3));
+                setTxt(rd.k, k.toFixed(2) + " σ");
+                const nf = (v, d) => { const t = Math.abs(v) < 0.5 * Math.pow(10, -d) ? 0 : v; return (t < 0 ? "\u2212" : "") + Math.abs(t).toFixed(d); };
+                const tagVals = [nf(x, 2), nf(y, 2), nf(f, 3)];
+                tag3.set(tagVals);
+                tag2.set(tagVals, tag3.ok ? tag3.w : 0);
+
+                const ratio = Math.min(1, f / p.amp);
+                setTxt(rd.pct, (ratio * 100).toFixed(0) + "%");
+                const sc = "scaleX(" + ratio.toFixed(4) + ")";
+                if (rd.bar._s !== sc) { rd.bar._s = sc; rd.bar.style.transform = sc; }
+                setTxt(rd.zone,
+                    k < 1 ? "Inside 1σ"
+                    : k < 2 ? "Between 1σ and 2σ"
+                    : k < 3 ? "Between 2σ and 3σ"
+                    : "Outside 3σ");
+
+                updateCurve(p, x, y);
+            }
+
+            /* ---- Gaussian curve: 1D slices of the surface through the live point ---- */
+            const curveEl = $("plotCurve");
+            let curveSig = "";
+            let curveReady = false;
+            let curveR = LIM;
+            let CURVE_XS = Array.from({ length: 161 }, (_, i) => -LIM + (2 * LIM * i) / 160);
+            let curveBusy = false;
+            let curveDirty = false;
+
+            const pxEl = $("px"), pyEl = $("py");
+            function syncPointSliders(x, y) {
+                [[pxEl, x, $("pxValue")], [pyEl, y, $("pyValue")]].forEach(([el, v, lab]) => {
+                    const t = v.toFixed(2);
+                    if (lab._t !== t) { lab._t = t; lab.textContent = t; }
+                    if (document.activeElement !== el && (el._v !== v || el._sv !== el.value)) {
+                        el._v = v;
+                        el.value = v;
+                        el._sv = el.value;
+                        el.style.setProperty("--p", ((v - el.min) / (el.max - el.min)) * 100 + "%");
+                    }
+                });
+            }
+            [pxEl, pyEl].forEach((el) => el.addEventListener("input", () => {
+                placePoint(+pxEl.value, +pyEl.value);
+            }));
+
+            let curveStamp = 0;
+            let curveTimer = null;
+
+            /* Plotly only draws the axes, grid and legend here, and is rebuilt only when the amplitude,
+               theme or range changes. The moving curves and dots are SVG, redrawn every frame (see
+               drawCurveOverlay), so they follow the pointer instead of waiting on a slow Plotly restyle. */
+            function updateCurve(p, x0, y0) {
+                syncPointSliders(x0, y0);
+
+                const R = view2D.R;
+                const lightT = document.body.classList.contains("light");
+                const sig = p.amp + "|" + lightT + "|" + R;
+
+                if (curveReady && sig === curveSig) { return; }
+                if (curveBusy) { curveDirty = true; return; }
+
+                if (curveReady) {
+                    const wait = curveStamp + 50 - performance.now();
+                    if (wait > 0) {
+                        if (!curveTimer) {
+                            curveTimer = setTimeout(() => {
+                                curveTimer = null;
+                                updateCurve(params(), probe.cur.x, probe.cur.y);
+                            }, wait);
+                        }
+                        return;
+                    }
+                }
+
+                curveStamp = performance.now();
+                curveSig = sig;
+                const pal = palette();
+
+                /* one-point "lines" draw nothing; they only provide the legend entries */
+                const data = [
+                    { type: "scatter", mode: "lines", x: [0], y: [0], name: "cut along x",
+                      line: { color: pal.accent, width: 2.6 }, hoverinfo: "skip" },
+                    { type: "scatter", mode: "lines", x: [0], y: [0], name: "cut along y",
+                      line: { color: lightT ? "#d98200" : "#ffd166", width: 3 }, hoverinfo: "skip" }
+                ];
+
+                const layoutC = {
+                    paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
+                    font: { family: "Bricolage Grotesque, system-ui, sans-serif", color: pal.text, size: 12 },
+                    margin: { l: 54, r: 14, t: 6, b: 64 },
+                    hovermode: false,
+                    dragmode: false,
+                    xaxis: { title: "Real part x & Imag part y", range: [-R, R], gridcolor: pal.grid, zeroline: false, fixedrange: true },
+                    yaxis: { title: "f(x, y)", range: [0, Math.max(0.4, p.amp * 1.15)], gridcolor: pal.grid, zeroline: false, fixedrange: true },
+                    legend: { orientation: "h", x: 0.5, xanchor: "center", y: -0.28, font: { color: pal.text }, itemclick: false, itemdoubleclick: false }
+                };
+
+                const first = !curveReady;
+                curveReady = true;
+                curveBusy = true;
+                Plotly.react(curveEl, data, layoutC, { displayModeBar: false, responsive: false, scrollZoom: false, doubleClick: false }).catch(() => {}).then(() => {
+                    curveBusy = false;
+                    cvSig = "";
+                    if (first) { setupCurvePointer(); }
+                    if (curveDirty) {
+                        curveDirty = false;
+                        updateCurve(params(), probe.cur.x, probe.cur.y);
+                    }
+                });
+            }
+
+            /* ---- cross-section curves + dots: SVG redrawn every frame from the live (eased) probe ---- */
+            const cv = {
+                clip: $("cvClipRect"), z: $("cvZ"), x: $("cvX"), y: $("cvY"),
+                mx: $("cvMx"), my: $("cvMy"), tx: $("cvTx"), ty: $("cvTy"), tz: $("cvTz")
+            };
+            let cvSig = "";
+            const CV_N = 120;
+            const nz = (v, d) => { const t = v.toFixed(d); return /^-0(\.0*)?$/.test(t) ? t.slice(1) : t; };
+
+            function drawCurveOverlay() {
+                const full = curveEl._fullLayout;
+                const xa = full && full.xaxis;
+                const ya = full && full.yaxis;
+                if (!curveReady || !xa || !ya || !xa._length || !ya._length) { return; }
+
+                const { x: x0, y: y0 } = probe.cur;
+                const xr = xa.range, yr = ya.range;
+                const sig = [x0, y0, xr[0], xr[1], yr[0], yr[1], xa._offset, xa._length, ya._offset, ya._length, probe.version].join();
+                if (sig === cvSig) { return; }
+                cvSig = sig;
+
+                const p = params();
+                const det = p.varx * p.vary * (1 - p.rho * p.rho);
+                const cr = p.rho * Math.sqrt(p.varx * p.vary);
+                const dx0 = x0 - p.mux, dy0 = y0 - p.muy;
+                const f0 = p.amp * Math.exp(-0.5 * (p.vary * dx0 * dx0 - 2 * cr * dx0 * dy0 + p.varx * dy0 * dy0) / det);
+
+                const left = xa._offset, W = xa._length, top = ya._offset, H = ya._length;
+                const spanX = xr[1] - xr[0], spanY = yr[1] - yr[0];
+                const X = (v) => left + ((v - xr[0]) / spanX) * W;
+                const Yp = (v) => top + ((yr[1] - v) / spanY) * H;
+
+                let dX = "", dY = "";
+                for (let i = 0; i <= CV_N; i++) {
+                    const v = xr[0] + (spanX * i) / CV_N;
+                    const px = (left + (W * i) / CV_N).toFixed(1);
+                    const a = v - p.mux;
+                    const b = v - p.muy;
+                    const qx = (p.vary * a * a - 2 * cr * a * dy0 + p.varx * dy0 * dy0) / det;   /* cut along x at y0 */
+                    const qy = (p.vary * dx0 * dx0 - 2 * cr * dx0 * b + p.varx * b * b) / det;   /* cut along y at x0 */
+                    dX += (i ? "L" : "M") + px + " " + Yp(p.amp * Math.exp(-0.5 * qx)).toFixed(1);
+                    dY += (i ? "L" : "M") + px + " " + Yp(p.amp * Math.exp(-0.5 * qy)).toFixed(1);
+                }
+
+                const set = (el, attrs) => Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+                const fy = Yp(f0);
+                const bottom = top + H;
+
+                set(cv.clip, { x: left, y: top, width: W, height: H });
+                cv.x.setAttribute("d", dX);
+                cv.y.setAttribute("d", dY);
+                set(cv.z, { x1: left, x2: left + W, y1: fy, y2: fy });
+                set(cv.mx, { cx: X(x0), cy: fy });
+                set(cv.my, { cx: X(y0), cy: fy });
+
+                set(cv.tz, { x: left + W - 4, y: Math.max(top + 10, fy - 6) });
+                set(cv.tx, { x: X(x0) + 9, y: Math.min(bottom - 4, fy + 17) });
+                set(cv.ty, { x: X(y0) - 9, y: Math.min(bottom - 4, fy + 17) });
+                cv.tz.textContent = "z₀ = " + f0.toFixed(3);
+                cv.tx.textContent = "x₀ = " + nz(x0, 2);
+                cv.ty.textContent = "y₀ = " + nz(y0, 2);
+            }
+
+            let curveWired = false;
+            function setupCurvePointer() {
+                if (curveWired) { return; }
+                curveWired = true;
+                let drag = false;
+                const clamp = (v) => Math.max(0, Math.min(1, v));
+
+                const move = (e) => {
+                    const full = curveEl._fullLayout;
+                    const xa = full && full.xaxis;
+                    const ya = full && full.yaxis;
+                    if (!xa || !ya || !xa._length) { return; }
+                    const r = curveEl.getBoundingClientRect();
+                    const fx = (e.clientX - r.left - xa._offset) / xa._length;
+                    const fy = (e.clientY - r.top - ya._offset) / ya._length;
+                    if (!drag && (fx < 0 || fx > 1 || fy < 0 || fy > 1)) { return; }
+                    const v = xa.range[0] + (xa.range[1] - xa.range[0]) * clamp(fx);
+                    const h = ya.range[1] - (ya.range[1] - ya.range[0]) * clamp(fy);
+                    const p = params();
+                    const t = probe.tgt;
+                    /* move whichever curve is closer to the pointer */
+                    const d0 = Math.abs(densityAt(p, v, t.y).f - h);
+                    const d1 = Math.abs(densityAt(p, t.x, v).f - h);
+                    if (d0 <= d1) { setProbeTarget(v, t.y, true); } else { setProbeTarget(t.x, v, true); }
+                };
+
+                curveEl.addEventListener("pointerdown", (e) => {
+                    if (e.button === 2) { return; }
+                    drag = true;
+                    move(e);
+                });
+                curveEl.addEventListener("pointermove", (e) => {
+                    if ((e.pointerType === "mouse" && !probe.locked) || drag) { move(e); }
+                });
+                curveEl.addEventListener("contextmenu", (e) => {
+                    e.preventDefault();
+                    if (coarse) { return; }
+                    drag = true;
+                    move(e);
+                    drag = false;
+                    probe.locked = true;
+                    updateLockUI();
+                });
+                const end = () => { drag = false; };
+                curveEl.addEventListener("pointerup", end);
+                curveEl.addEventListener("pointercancel", end);
+                curveEl.addEventListener("pointerleave", end);
+            }
+            window.__updateCurve = () => updateCurve(params(), probe.cur.x, probe.cur.y);
+
+            function scheduleProbe() {
+                if (probe.raf === null) {
+                    probe.last = performance.now();
+                    probe.raf = requestAnimationFrame(probeFrame);
+                }
+            }
+
+            /* how quickly the dot catches up with the pointer (seconds; smaller = snappier) */
+            const FOLLOW_TAU = 0.04;
+
+            function probeFrame(now) {
+                probe.raf = null;
+
+                const dt = Math.max(0.004, Math.min(0.05, (now - probe.last) / 1000));
+                probe.last = now;
+
+                if (!probe.pinned) {
+                    const p = params();
+                    probe.tgt.x = p.mux;
+                    probe.tgt.y = p.muy;
+                }
+
+                let moving = false;
+                const dx = probe.tgt.x - probe.cur.x;
+                const dy = probe.tgt.y - probe.cur.y;
+
+                if (reduceMotion || Math.hypot(dx, dy) < 0.002) {
+                    probe.cur.x = probe.tgt.x;
+                    probe.cur.y = probe.tgt.y;
+                } else {
+                    /* frame-rate independent ease-out */
+                    const a = 1 - Math.exp(-dt / FOLLOW_TAU);
+                    probe.cur.x += dx * a;
+                    probe.cur.y += dy * a;
+                    moving = true;
+                }
+
+                let waiting = false;
+                if (probe.redraw2D) {
+                    if (now - (probe.lastR2D || 0) > 32) {
+                        probe.redraw2D = false;
+                        probe.lastR2D = now;
+                        render2D();
+                    } else {
+                        waiting = true;
+                    }
+                }
+
+                paintProbe();
+
+                if (moving || waiting) {
+                    scheduleProbe();
+                }
+            }
+
+
+            /* ---- 3D dot: an SVG overlay projected with the live gl3d camera.
+               Moving it never re-renders the WebGL surface, so it stays smooth. ---- */
+            const ov = {
+                g: $("dot3dG"), drop: $("dropLine"), floor: $("floorDot"),
+                halo: $("dotHalo"), core: $("dotCore"), hx: $("hlX"), hy: $("hlY"), hz: $("hlZ")
+            };
+            let overlaySig = "";
+
+            function sceneState() {
+                const full = $("plot")._fullLayout;
+                const sc = full && full.scene;
+                const gl = sc && sc._scene && sc._scene.glplot;
+                const cp = gl && gl.cameraParams;
+
+                if (!cp || !cp.view || !sc.zaxis || !sc.zaxis.range || !sc.domain) {
+                    return null;
+                }
+
+                return { cp, zr: sc.zaxis.range, size: full._size, dom: sc.domain, W: full.width, H: full.height };
+            }
+
+            function mulMat(m, v) {
+                const o = [0, 0, 0, 0];
+                for (let r = 0; r < 4; r++) {
+                    o[r] = m[r] * v[0] + m[4 + r] * v[1] + m[8 + r] * v[2] + m[12 + r] * v[3];
+                }
+                return o;
+            }
+
+            function projectPoint(st, x, y, z) {
+                const nx = (x + LIM) / (2 * LIM) - 0.5;
+                const ny = (y + LIM) / (2 * LIM) - 0.5;
+                const nz = (z - st.zr[0]) / (st.zr[1] - st.zr[0]) - 0.5;
+
+                const c = mulMat(st.cp.projection, mulMat(st.cp.view, [nx, ny, nz, 1]));
+                const ndx = c[0] / c[3];
+                const ndy = c[1] / c[3];
+
+                const L = st.size;
+                const vx = L.l + st.dom.x[0] * L.w;
+                const vw = (st.dom.x[1] - st.dom.x[0]) * L.w;
+                const vy = L.t + (1 - st.dom.y[1]) * L.h;
+                const vh = (st.dom.y[1] - st.dom.y[0]) * L.h;
+
+                return {
+                    x: vx + (ndx * 0.5 + 0.5) * vw,
+                    y: vy + (1 - (ndy * 0.5 + 0.5)) * vh,
+                    w: c[3],
+                    world: [nx, ny, nz]
+                };
+            }
+
+            function drawOverlay() {
+                const st = sceneState();
+
+                if (!st) {
+                    return;
+                }
+
+                const { x, y } = probe.cur;
+
+                const sig = st.cp.view.join() + "|" + st.cp.projection.join() + "|"
+                    + st.zr.join() + "|" + st.size.w + "," + st.size.h + "|"
+                    + x + "," + y + "|" + probe.version + "|" + tag3.key;
+
+                if (sig === overlaySig) {
+                    return;
+                }
+
+                overlaySig = sig;
+
+                const p = params();
+                const { q, f } = densityAt(p, x, y);
+
+                const top = projectPoint(st, x, y, f);
+                const base = projectPoint(st, x, y, 0);
+
+                ov.drop.setAttribute("x1", base.x);
+                ov.drop.setAttribute("y1", base.y);
+                ov.drop.setAttribute("x2", top.x);
+                ov.drop.setAttribute("y2", top.y);
+
+                ov.floor.setAttribute("cx", base.x);
+                ov.floor.setAttribute("cy", base.y);
+
+                [ov.halo, ov.core].forEach((el) => {
+                    el.setAttribute("cx", top.x);
+                    el.setAttribute("cy", top.y);
+                });
+                tag3.place(top.x, top.y, st.W || plotEl.clientWidth, st.H || plotEl.clientHeight);
+
+                /* fade the dot when it sits on the side of the hill facing away from the camera */
+                const m = st.cp.view;
+                const eye = [0, 1, 2].map((c) =>
+                    -(m[c * 4] * m[12] + m[c * 4 + 1] * m[13] + m[c * 4 + 2] * m[14])
+                );
+
+                const span = st.zr[1] - st.zr[0];
+                const dqx = 2 * (p.vary * (x - p.mux) - p.rho * Math.sqrt(p.varx * p.vary) * (y - p.muy)) / (p.varx * p.vary * (1 - p.rho * p.rho));
+                const dqy = 2 * (p.varx * (y - p.muy) - p.rho * Math.sqrt(p.varx * p.vary) * (x - p.mux)) / (p.varx * p.vary * (1 - p.rho * p.rho));
+                const dZdX = (-0.5 * f * dqx) / span * (2 * LIM);
+                const dZdY = (-0.5 * f * dqy) / span * (2 * LIM);
+
+                const w = top.world;
+                const facing =
+                    -dZdX * (eye[0] - w[0])
+                    - dZdY * (eye[1] - w[1])
+                    + (eye[2] - w[2]);
+
+                const inside = Math.abs(x) <= LIM && Math.abs(y) <= LIM;
+                ov.g.style.opacity = !inside ? 0 : facing > 0 ? 1 : 0.35;
+
+                /* contour lines through the tracked point: cut along x, cut along y and the equal-height ring */
+                const cr = p.rho * Math.sqrt(p.varx * p.vary), den = p.varx * p.vary * (1 - p.rho * p.rho);
+                const vis = (px, py, pf, wd) => {
+                    const gx = 2 * (p.vary * (px - p.mux) - cr * (py - p.muy)) / den;
+                    const gy = 2 * (p.varx * (py - p.muy) - cr * (px - p.mux)) / den;
+                    return -((-0.5 * pf * gx) / span * (2 * LIM)) * (eye[0] - wd[0]) - ((-0.5 * pf * gy) / span * (2 * LIM)) * (eye[1] - wd[1]) + (eye[2] - wd[2]) > 0;
+                };
+                const pathOf = (pts) => {
+                    let d = "", pen = false;
+                    for (const [px, py, pf] of pts) {
+                        if (Math.abs(px) > LIM || Math.abs(py) > LIM) { pen = false; continue; }
+                        const pr = projectPoint(st, px, py, pf);
+                        if (!vis(px, py, pf, pr.world)) { pen = false; continue; }
+                        d += (pen ? "L" : "M") + pr.x.toFixed(1) + " " + pr.y.toFixed(1);
+                        pen = true;
+                    }
+                    return d;
+                };
+                if (contoursOn) {
+                    const cutX = [], cutY = [], ring = [];
+                    for (let i = 0; i <= 64; i++) {
+                        const t = -LIM + 2 * LIM * i / 64;
+                        cutX.push([x, t, densityAt(p, x, t).f]);
+                        cutY.push([t, y, densityAt(p, t, y).f]);
+                    }
+                    const kk = Math.sqrt(q), l11 = Math.sqrt(p.varx), l21 = cr / l11, l22 = Math.sqrt(Math.max(1e-9, p.vary - l21 * l21));
+                    for (let i = 0; i <= 96; i++) {
+                        const t = i / 96 * 2 * Math.PI;
+                        ring.push([p.mux + kk * l11 * Math.cos(t), p.muy + kk * (l21 * Math.cos(t) + l22 * Math.sin(t)), f]);
+                    }
+                    ov.hx.setAttribute("d", pathOf(cutX));
+                    ov.hy.setAttribute("d", pathOf(cutY));
+                    ov.hz.setAttribute("d", pathOf(ring));
+                } else {
+                    ov.hx.setAttribute("d", ""); ov.hy.setAttribute("d", ""); ov.hz.setAttribute("d", "");
+                }
+            }
+
+
+            /* ---- pointer -> surface point, computed from the live camera.
+               Re-runs every frame while the camera moves, so tracking keeps working in auto-rotate. ---- */
+            const ptr = { x: 0, y: 0, inside: false, buttons: 0, moved: false, camSig: "" };
+            const plotEl = $("plot");
+
+            plotEl.addEventListener("pointermove", (e) => {
+                if (e.pointerType === "touch") {
+                    return;
+                }
+                const r = plotEl.getBoundingClientRect();
+                ptr.x = e.clientX - r.left;
+                ptr.y = e.clientY - r.top;
+                ptr.buttons = e.buttons;
+                ptr.inside = true;
+                ptr.moved = true;
+            });
+
+            plotEl.addEventListener("pointerleave", () => { ptr.inside = false; });
+
+            /* touch: a short tap places the probe, a drag rotates the surface */
+            let tap = null;
+            plotEl.addEventListener("pointerdown", (e) => {
+                if (e.pointerType !== "touch") { return; }
+                tap = { x: e.clientX, y: e.clientY, t: performance.now() };
+            });
+            plotEl.addEventListener("pointerup", (e) => {
+                if (e.pointerType !== "touch" || !tap) { return; }
+                const t0 = tap;
+                tap = null;
+                if (Math.hypot(e.clientX - t0.x, e.clientY - t0.y) > 10 || performance.now() - t0.t > 500) { return; }
+                const st = sceneState();
+                if (!st) { return; }
+                const r = plotEl.getBoundingClientRect();
+                const hit = pickSurface(st, e.clientX - r.left, e.clientY - r.top, 3) || pickSurface(st, e.clientX - r.left, e.clientY - r.top, 6);
+                if (hit) { placePoint(hit.x, hit.y); }
+            });
+            plotEl.addEventListener("pointercancel", () => { tap = null; });
+            plotEl.addEventListener("contextmenu", (e) => {
+                e.preventDefault();
+                if (coarse) { return; }
+                const st = sceneState();
+                if (!st) { return; }
+                const r = plotEl.getBoundingClientRect();
+                const hit = pickSurface(st, e.clientX - r.left, e.clientY - r.top, 2);
+                if (hit) { placePoint(hit.x, hit.y); }
+            });
+
+            function pickSurface(st, mx, my, tol = 1, seed = null) {
+                const p = params();
+                const screenAt = (x, y) => projectPoint(st, x, y, densityAt(p, x, y).f);
+
+                /* coarse-to-fine search for the surface point nearest the pointer in screen space */
+                const refine = (cx, cy, passes) => {
+                    let fine = { x: cx, y: cy, d: Infinity };
+
+                    passes.forEach(([span, h]) => {
+                        const ox = fine.x;
+                        const oy = fine.y;
+                        fine = { x: ox, y: oy, d: Infinity };
+
+                        for (let y = oy - span; y <= oy + span + 1e-9; y += h) {
+                            for (let x = ox - span; x <= ox + span + 1e-9; x += h) {
+                                if (Math.abs(x) > LIM || Math.abs(y) > LIM) {
+                                    continue;
+                                }
+
+                                const s = screenAt(x, y);
+                                const d = Math.hypot(s.x - mx, s.y - my);
+
+                                if (d < fine.d) {
+                                    fine = { x, y, d };
+                                }
+                            }
+                        }
+                    });
+
+                    return fine;
+                };
+
+                /* fast path: the pointer only moved a little, so keep searching around the last point.
+                   This stays on the same part of the surface and gives smooth, continuous motion. */
+                if (seed) {
+                    const s0 = screenAt(seed.x, seed.y);
+
+                    if (Math.hypot(s0.x - mx, s0.y - my) < 32 * tol) {
+                        const f = refine(seed.x, seed.y, [[0.9, 0.09], [0.12, 0.012], [0.02, 0.002]]);
+
+                        if (f.d <= 7 * tol) {
+                            return f;
+                        }
+                    }
+                }
+
+                /* full search: front-most surface point within a few pixels of the pointer */
+                let best = null;
+                const step = 0.15;
+
+                for (let y = -LIM; y <= LIM + 0.0001; y += step) {
+                    for (let x = -LIM; x <= LIM + 0.0001; x += step) {
+                        const s = screenAt(x, y);
+                        const d = Math.hypot(s.x - mx, s.y - my);
+
+                        if (d < 11 * tol && (!best || s.w < best.w)) {
+                            best = { x, y, w: s.w };
+                        }
+                    }
+                }
+
+                if (!best) {
+                    return null;
+                }
+
+                const fine = refine(best.x, best.y, [[0.3, 0.03], [0.04, 0.005]]);
+
+                /* pointer is beside the surface, not on it */
+                return fine.d > 7 * tol ? null : fine;
+            }
+
+            function trackPointer() {
+                if (!ptr.inside || ptr.buttons || probe.locked) {
+                    return;
+                }
+
+                const st = sceneState();
+
+                if (!st) {
+                    return;
+                }
+
+                const camSig = st.cp.view.join();
+
+                if (!ptr.moved && camSig === ptr.camSig) {
+                    return;
+                }
+
+                ptr.moved = false;
+                ptr.camSig = camSig;
+
+                const hit = pickSurface(st, ptr.x, ptr.y, 1, { x: probe.tgt.x, y: probe.tgt.y });
+
+                if (hit) {
+                    setProbeTarget(hit.x, hit.y);
+                }
+            }
+
+            const ov2 = {
+                v: $("chV"), h: $("chH"), halo: $("dot2dHalo"), core: $("dot2dCore")
+            };
+            let overlay2Sig = "";
+
+            function drawOverlay2D() {
+                const full = plot2d._fullLayout;
+                const xa = full && full.xaxis;
+                const ya = full && full.yaxis;
+
+                if (!xa || !ya || xa._length == null) {
+                    return;
+                }
+
+                const xr = xa.range;
+                const yr = ya.range;
+                const { x, y } = probe.cur;
+                const sig = [x, y, xr[0], xr[1], yr[0], yr[1], xa._offset, xa._length, ya._offset, ya._length, probe.version, tag2.key].join();
+
+                if (sig === overlay2Sig) {
+                    return;
+                }
+
+                overlay2Sig = sig;
+
+                const px = xa._offset + ((x - xr[0]) / (xr[1] - xr[0])) * xa._length;
+                const py = ya._offset + ((yr[1] - y) / (yr[1] - yr[0])) * ya._length;
+
+                const set = (el, attrs) => Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+
+                set(ov2.v, { x1: px, x2: px, y1: ya._offset, y2: ya._offset + ya._length });
+                set(ov2.h, { y1: py, y2: py, x1: xa._offset, x2: xa._offset + xa._length });
+                set(ov2.halo, { cx: px, cy: py });
+                set(ov2.core, { cx: px, cy: py });
+                tag2.place(px, py, full.width || plot2d.clientWidth, full.height || plot2d.clientHeight);
+            }
+
+            const safely = (fn) => { try { fn(); } catch (error) { /* the scene is not ready yet; try again next frame */ } };
+
+            function overlayLoop(now) {
+                safely(trackPointer);
+                safely(() => {
+                    if (probe.raf !== null) {
+                        cancelAnimationFrame(probe.raf);
+                        probe.raf = null;
+                        probeFrame(now || performance.now());
+                    }
+                });
+                safely(drawOverlay);
+                safely(drawOverlay2D);
+                safely(drawCurveOverlay);
+                requestAnimationFrame(overlayLoop);
+            }
+
+            requestAnimationFrame(overlayLoop);
+
+            /* ---- placing a point: right-click (or tap) locks it, hover no longer moves it ---- */
+            function updateLockUI() {
+                const on = !!probe.locked;
+                $("unlock").disabled = !on;
+                $("lockMsg").textContent = on
+                    ? (coarse ? "Point pinned. Tap elsewhere to move it." : "Point pinned. Right-click elsewhere to move it.")
+                    : (coarse ? "Tap to place a point." : "Following your cursor. Right-click to lock.");
+                ov.g.classList.toggle("locked", on);
+                document.querySelector(".dot2d").classList.toggle("locked", on);
+            }
+
+            function placePoint(x, y) {
+                probe.locked = true;
+                setProbeTarget(x, y);
+                updateLockUI();
+            }
+
+            function releasePoint() {
+                probe.locked = false;
+                updateLockUI();
+            }
+
+            $("unlock").addEventListener("click", releasePoint);
+            document.addEventListener("keydown", (e) => { if (e.key === "Escape") { releasePoint(); } });
+            updateLockUI();
+
+            function setProbeTarget(x, y, ease) {
+                probe.pinned = true;
+                const R = view2D.R;
+                probe.tgt.x = Math.max(-R, Math.min(R, x));
+                probe.tgt.y = Math.max(-R, Math.min(R, y));
+                if (!ease) { probe.cur.x = probe.tgt.x; probe.cur.y = probe.tgt.y; }
+                scheduleProbe();
+            }
+
+            function probeParamsChanged() {
+                probe.version++;
+                probe.redraw2D = true;
+                scheduleProbe();
+            }
+
+            function pointFrom2D(event) {
+                const full = plot2d._fullLayout;
+
+                if (!full || !full.xaxis || !full.yaxis) {
+                    return;
+                }
+
+                const box = plot2d.getBoundingClientRect();
+                const fx = (event.clientX - box.left - full.xaxis._offset) / full.xaxis._length;
+                const fy = (event.clientY - box.top - full.yaxis._offset) / full.yaxis._length;
+
+                if (!probe.drag2 && (fx < 0 || fx > 1 || fy < 0 || fy > 1)) {
+                    return;
+                }
+
+                const cx = Math.max(0, Math.min(1, fx));
+                const cy = Math.max(0, Math.min(1, fy));
+                const xr = full.xaxis.range;
+                const yr = full.yaxis.range;
+                setProbeTarget(
+                    xr[0] + (xr[1] - xr[0]) * cx,
+                    yr[1] - (yr[1] - yr[0]) * cy,
+                    true
+                );
+            }
+
+            (() => {
+                const p = params();
+                probe.cur.x = probe.tgt.x = p.mux;
+                probe.cur.y = probe.tgt.y = p.muy;
+            })();
+
+            /* ---- size manager: sizes are fixed by CSS/JS, never by plot content ---- */
+            const fitIds = ["plot", "plot2d", "plotCurve", "plotQpdf"];
+            const fitSize = {};
+            let fitTimer = null;
+
+            function fit2D() {
+                const w = plot2d.clientWidth;
+                if (w && plot2d.style.height !== w + "px") {
+                    plot2d.style.height = w + "px";
+                }
+            }
+
+            function refit() {
+                fit2D();
+                fitIds.forEach((id) => {
+                    const el = $(id);
+                    if (!el || !el._fullLayout) {
+                        return;
+                    }
+                    const key = el.clientWidth + "x" + el.clientHeight;
+                    if (fitSize[id] === key) {
+                        return;
+                    }
+                    fitSize[id] = key;
+                    Plotly.Plots.resize(el);
+                });
+                overlaySig = "";
+                overlay2Sig = "";
+            }
+
+            fit2D();
+
+            if (window.ResizeObserver) {
+                const ro = new ResizeObserver(() => {
+                    clearTimeout(fitTimer);
+                    fitTimer = setTimeout(refit, 120);
+                });
+                fitIds.forEach((id) => ro.observe($(id)));
+            }
+            window.addEventListener("orientationchange", () => setTimeout(refit, 300));
+            const recover = () => {
+                if (document.hidden) { return; }
+                setTimeout(() => {
+                    try { fitSize.plot = ""; refit(); render(true); } catch (err) { /* ignore */ }
+                }, 150);
+            };
+            document.addEventListener("visibilitychange", recover);
+            window.addEventListener("pageshow", (e) => { if (e.persisted) { recover(); } });
+
+            function plotTraces() {
+                return [
+                    surfaceTrace(),
+                    ...baseAxisTraces()
+                ];
+            }
+
+            function syncLabels() {
+                const p = params();
+
+                valuesEl.mux.textContent = p.mux.toFixed(1);
+                valuesEl.muy.textContent = p.muy.toFixed(1);
+                valuesEl.varx.textContent = p.varx.toFixed(2);
+                valuesEl.vary.textContent = p.vary.toFixed(2);
+                valuesEl.rho.textContent = p.rho.toFixed(2);
+                valuesEl.amp.textContent = p.amp.toFixed(2);
+            }
+
+            function currentCamera() {
+                return (
+                    document.querySelector("#plot")?.layout?.scene?.camera
+                    || initialCamera
+                );
+            }
+
+            function render(keepCamera = true) {
+                syncLabels();
+                render2D();
+
+                const camera = keepCamera
+                    ? currentCamera()
+                    : initialCamera;
+
+                return Plotly.react(
+                    "plot",
+                    plotTraces(),
+                    layout(camera),
+                    {
+                        responsive: false,
+                        displaylogo: false, displayModeBar: coarse ? false : "hover",
+                        scrollZoom: false,
+                        modeBarButtonsToRemove: [
+                            "lasso2d",
+                            "select2d",
+                            "zoom3d",
+                            "pan3d"
+                        ]
+                    }
+                );
+            }
+
+            Plotly.newPlot(
+                "plot",
+                plotTraces(),
+                layout(initialCamera),
+                {
+                    responsive: false,
+                    displaylogo: false, displayModeBar: coarse ? false : "hover",
+                    scrollZoom: false,
+                    modeBarButtonsToRemove: [
+                        "lasso2d",
+                        "select2d",
+                        "zoom3d",
+                        "pan3d"
+                    ]
+                }
+            );
+
+            render2D().then(() => {
+                plot2d.addEventListener("pointerdown", (e) => {
+                    if (e.button === 2) { return; }
+                    probe.drag2 = true;
+                    try { plot2d.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+                    pointFrom2D(e);
+                });
+                plot2d.addEventListener("pointermove", (e) => {
+                    if ((e.pointerType === "mouse" && !probe.locked) || probe.drag2) { pointFrom2D(e); }
+                });
+                plot2d.addEventListener("contextmenu", (e) => {
+                    e.preventDefault();
+                    if (coarse) { return; }
+                    probe.drag2 = false;
+                    pointFrom2D(e);
+                    probe.locked = true;
+                    updateLockUI();
+                });
+                const end2D = () => { probe.drag2 = false; };
+                plot2d.addEventListener("pointerup", end2D);
+                plot2d.addEventListener("pointercancel", end2D);
+                plot2d.addEventListener("lostpointercapture", end2D);
+                paintProbe();
+            });
+
+            /* one surface update at a time; the newest slider values always win */
+            let surfaceBusy = false;
+            let surfaceAgain = false;
+
+            let sliding = false;
+            let slideTimer = null;
+            let surfaceTimer = null;
+            let surfaceStamp = 0;
+            let zAmp = null;
+
+            function endSlide() {
+                clearTimeout(slideTimer);
+                if (!sliding) { return; }
+                sliding = false;
+                queueSurface();
+            }
+
+            function queueSurface() {
+                if (surfaceBusy) {
+                    surfaceAgain = true;
+                    return;
+                }
+
+                /* on phones, space surface updates out so the slider thumb keeps tracking the finger */
+                const wait = surfaceStamp + (coarse ? 80 : 40) - performance.now();
+                if (wait > 0) {
+                    if (!surfaceTimer) {
+                        surfaceTimer = setTimeout(() => { surfaceTimer = null; queueSurface(); }, wait);
+                    }
+                    return;
+                }
+
+                surfaceBusy = true;
+                surfaceStamp = performance.now();
+
+                const p = params();
+                const upd = { z: [gaussian(p)] };
+
+                /* contour lines are the costly part of a surface rebuild: hide them while dragging, restore on release */
+                const want = contoursOn && !sliding;
+                const tr = plotEl.data && plotEl.data[0];
+                const has = tr && tr.contours && tr.contours.x && tr.contours.x.show;
+                if (tr && !!has !== want) {
+                    upd["contours.x.show"] = [want];
+                    upd["contours.y.show"] = [want];
+                    upd["contours.z.show"] = [want];
+                }
+
+                const jobs = [Plotly.restyle("plot", upd, [0])];
+                if (zAmp !== p.amp) {
+                    zAmp = p.amp;
+                    jobs.push(Plotly.relayout("plot", {
+                        "scene.zaxis.range": [0, Math.max(1.05, p.amp * 1.15)]
+                    }));
+                }
+
+                Promise.all(jobs).catch(() => {}).then(() => {
+                    surfaceBusy = false;
+                    probe.version++;
+
+                    if (surfaceAgain) {
+                        surfaceAgain = false;
+                        queueSurface();
+                    }
+                });
+            }
+
+            Object.values(controls).forEach((element) => {
+                element.addEventListener("input", () => {
+                    sliding = true;
+                    clearTimeout(slideTimer);
+                    slideTimer = setTimeout(endSlide, 240);
+                    syncLabels();
+                    probeParamsChanged();
+                    queueSurface();
+                });
+                element.addEventListener("change", endSlide);
+            });
+
+            $("contours").addEventListener("click", (event) => {
+                contoursOn = !contoursOn;
+                overlaySig = "";
+
+                event.currentTarget.classList.toggle(
+                    "active",
+                    contoursOn
+                );
+
+                event.currentTarget.setAttribute(
+                    "aria-pressed",
+                    String(contoursOn)
+                );
+
+                render(true);
+            });
+
+            $("grid").addEventListener("click", (event) => {
+                gridOn = !gridOn;
+
+                event.currentTarget.classList.toggle(
+                    "active",
+                    gridOn
+                );
+
+                event.currentTarget.setAttribute(
+                    "aria-pressed",
+                    String(gridOn)
+                );
+
+                render(true);
+            });
+
+            $("theme").addEventListener("click", (event) => {
+                document.body.classList.toggle("light");
+
+                const light = document.body.classList.contains("light");
+
+                event.currentTarget.textContent = light
+                    ? "Dark mode"
+                    : "Light mode";
+
+                render(true);
+            });
+
+            function startRotate() {
+                if (rotating) {
+                    return;
+                }
+
+                rotating = true;
+
+                const camera = currentCamera();
+
+                const radius = Math.hypot(
+                    camera.eye?.x || 1.55,
+                    camera.eye?.y || 1.55
+                );
+
+                const height = camera.eye?.z || 1.15;
+
+                let angle = Math.atan2(
+                    camera.eye?.y || 1.55,
+                    camera.eye?.x || 1.55
+                );
+
+                let last = performance.now();
+
+                function frame(now) {
+                    if (!rotating) {
+                        return;
+                    }
+
+                    if (rotBusy || now - last < 30) {
+                        rotateTimer = requestAnimationFrame(frame);
+                        return;
+                    }
+
+                    const dt = Math.min(0.1, (now - last) / 1000);
+                    last = now;
+
+                    angle += dt * 0.45;
+                    rotBusy = true;
+
+                    Plotly.relayout("plot", {
+                        "scene.camera.eye": {
+                            x: radius * Math.cos(angle),
+                            y: radius * Math.sin(angle),
+                            z: height
+                        }
+                    }).catch(() => {}).then(() => { rotBusy = false; });
+
+                    rotateTimer = requestAnimationFrame(frame);
+                }
+
+                rotateTimer = requestAnimationFrame(frame);
+            }
+
+            function stopRotate() {
+                rotating = false;
+
+                if (rotateTimer) {
+                    cancelAnimationFrame(rotateTimer);
+                    rotateTimer = null;
+                }
+            }
+
+            $("rotate").addEventListener("click", (event) => {
+                rotating
+                    ? stopRotate()
+                    : startRotate();
+
+                event.currentTarget.classList.toggle(
+                    "active",
+                    rotating
+                );
+
+                event.currentTarget.setAttribute(
+                    "aria-pressed",
+                    String(rotating)
+                );
+            });
+
+            $("reset").addEventListener("click", () => {
+                controls.mux.value = 0;
+                controls.muy.value = 0;
+                controls.varx.value = 1;
+                controls.vary.value = 1;
+                controls.rho.value = 0;
+                controls.amp.value = 1;
+
+                contoursOn = true;
+                gridOn = true;
+
+                syncLabels();
+                stopRotate();
+
+                $("rotate").classList.remove("active");
+                $("rotate").setAttribute("aria-pressed", "false");
+
+                $("contours").classList.add("active");
+                $("contours").setAttribute("aria-pressed", "true");
+
+                $("grid").classList.add("active");
+                $("grid").setAttribute("aria-pressed", "true");
+
+                probe.pinned = false;
+                releasePoint();
+                probeParamsChanged();
+
+                render(false);
+            });
+        })();
+</script>
+<script>
+(() => {
+  const fill = (el) => el.style.setProperty("--p", ((el.value - el.min) / (el.max - el.min)) * 100 + "%");
+  const ranges = [...document.querySelectorAll("input[type=range]")];
+  ranges.forEach((r) => { fill(r); r.addEventListener("input", () => fill(r)); });
+  document.getElementById("reset").addEventListener("click", () => ranges.forEach(fill));
+
+  const heads = [...document.querySelectorAll(".prose h3")];
+  const list = document.getElementById("toc-list");
+  heads.forEach((h, i) => {
+    h.id = "t-" + i;
+    const a = document.createElement("a");
+    a.href = "#" + h.id; a.textContent = h.textContent; list.appendChild(a);
+  });
+  const links = [...list.children];
+  const mark = () => {
+    const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+    let cur = null;
+    heads.forEach((h) => { if (h.getBoundingClientRect().top <= 140) cur = h; });
+    if (atEnd) cur = heads[heads.length - 1];
+    links.forEach((l) => l.classList.toggle("on", !!cur && l.hash === "#" + cur.id));
+  };
+  window.addEventListener("scroll", mark, { passive: true });
+  window.addEventListener("resize", mark);
+  mark();
+})();
+</script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const ids = ["mux", "muy", "varx", "vary", "rho", "amp"];
+  const el = Object.fromEntries(ids.map((k) => [k, $(k)]));
+
+  /* covariance readout */
+  const readout = () => {
+    const vx = +el.varx.value, vy = +el.vary.value, r = +el.rho.value;
+    const c = r * Math.sqrt(vx * vy);
+    $("sg11").textContent = vx.toFixed(2);
+    $("sg22").textContent = vy.toFixed(2);
+    $("sg12").textContent = c.toFixed(2);
+    $("sg21").textContent = c.toFixed(2);
+    $("sgx").textContent = Math.sqrt(vx).toFixed(2);
+    $("sgy").textContent = Math.sqrt(vy).toFixed(2);
+    $("sgp").textContent = (+el.amp.value).toFixed(2);
+  };
+  ids.forEach((k) => el[k].addEventListener("input", readout));
+  $("reset").addEventListener("click", () => setTimeout(readout, 0));
+
+  /* one-line hint on the 3D plot, hidden after the first touch */
+  const coarse = window.matchMedia("(pointer: coarse)").matches;
+  const h = $("hint3d");
+  h.textContent = coarse ? "Drag to rotate · Tap to place a point" : "Drag to rotate · Right-click to place a point";
+  const hide = () => h.classList.add("gone");
+  $("plot").addEventListener("pointerdown", hide, { once: true });
+  setTimeout(hide, 9000);
+
+  readout();
+})();
+</script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  if (!$("wcirc")) { return; }
+  const LIM = 3, TAU = Math.PI * 2, K = 1.5, PHI = 0.9, COPIES = 8;
+  const cv = $("csScatter"), g = cv.getContext("2d");
+  const ui = { s: $("csImb"), r: $("csRho"), t: $("csTh") };
+  const st = { s: 0.5, r: 0, t: 0 }, tg = { s: 0.5, r: 0 };
+  let cov = { a: 0.5, b: 0, c: 0.5 }, z0 = { x: 0, y: 0 };
+  let raf = 0, last = 0, vis = !("IntersectionObserver" in window);
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const pal = {};
+
+  /* fixed standard-normal sample set, shaped by the current covariance on every frame */
+  const NS = 700, gx = new Float32Array(NS), gy = new Float32Array(NS);
+  (() => {
+    let t = 20240611;
+    const rnd = () => { t = (t + 0x6D2B79F5) | 0; let r = Math.imul(t ^ (t >>> 15), 1 | t); r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r; return ((r ^ (r >>> 14)) >>> 0) / 4294967296; };
+    for (let i = 0; i < NS; i++) {
+      const u = Math.max(rnd(), 1e-9), v = rnd(), m = Math.sqrt(-2 * Math.log(u));
+      gx[i] = m * Math.cos(TAU * v); gy[i] = m * Math.sin(TAU * v);
+    }
+  })();
+
+  const fill = (el) => el.style.setProperty("--p", ((el.value - el.min) / (el.max - el.min)) * 100 + "%");
+  const setT = (el, t) => { if (el._t !== t) { el._t = t; el.textContent = t; } };
+  const f2 = (v) => (Math.abs(v) < 0.0005 ? 0 : v).toFixed(2);
+  const f3 = (v) => v.toFixed(3);
+  function readPal() {
+    const cs = getComputedStyle(document.body), q = (n) => cs.getPropertyValue(n).trim();
+    pal.text = q("--text"); pal.muted = q("--muted"); pal.border = q("--border"); pal.accent = q("--accent"); pal.cx = q("--cx"); pal.cy = q("--cy"); pal.ghost = q("--ghost");
+  }
+
+  /* joint density of Z = X + iY with covariance [[a,b],[b,c]] */
+  function dens(x, y) {
+    const { a, b, c } = cov, det = a * c - b * b;
+    return Math.exp(-0.5 * (c * x * x - 2 * b * x * y + a * y * y) / det) / (TAU * Math.sqrt(det));
+  }
+  const rot = (p, th) => ({ x: p.x * Math.cos(th) - p.y * Math.sin(th), y: p.x * Math.sin(th) + p.y * Math.cos(th) });
+
+  function derive() {
+    const a = st.s, c = 1 - st.s, b = st.r * Math.sqrt(a * c);
+    const l11 = Math.sqrt(a), l21 = st.r * Math.sqrt(c), l22 = Math.sqrt(c * (1 - st.r * st.r));
+    cov = { a, b, c };
+    z0 = { x: K * l11 * Math.cos(PHI), y: K * (l21 * Math.cos(PHI) + l22 * Math.sin(PHI)) };
+  }
+
+  function fit() {
+    const d = Math.min(2, window.devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight;
+    if (!w || !h) { return null; }
+    const W = Math.round(w * d), H = Math.round(h * d);
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
+    g.font = "12.5px 'Bricolage Grotesque', system-ui, sans-serif";
+    return { w, h };
+  }
+
+  function contour(k, ox, oy, S) {
+    const { a, b, c } = cov, l1 = Math.sqrt(a), l2 = b / l1, l3 = Math.sqrt(Math.max(0, c - l2 * l2));
+    g.beginPath();
+    for (let i = 0; i <= 96; i++) {
+      const t = i / 96 * TAU, u = Math.cos(t), v = Math.sin(t);
+      const x = ox + k * l1 * u * S, y = oy - k * (l2 * u + l3 * v) * S;
+      if (i) { g.lineTo(x, y); } else { g.moveTo(x, y); }
+    }
+    g.stroke();
+  }
+
+  function draw() {
+    const f = fit(); if (!f) { return; }
+    const { w, h } = f, m = 34, S = (Math.min(w, h) / 2 - m) / LIM, ox = w / 2, oy = h / 2;
+    const P = (p) => ({ x: ox + p.x * S, y: oy - p.y * S });
+    const th = st.t * Math.PI / 180;
+
+    /* axes, ticks, numbers */
+    g.lineWidth = 1; g.strokeStyle = pal.border;
+    g.strokeRect(ox - LIM * S, oy - LIM * S, 2 * LIM * S, 2 * LIM * S);
+    g.beginPath(); g.moveTo(ox - LIM * S, oy); g.lineTo(ox + LIM * S, oy); g.moveTo(ox, oy - LIM * S); g.lineTo(ox, oy + LIM * S); g.stroke();
+    g.fillStyle = pal.muted; g.font = "11px 'Bricolage Grotesque', system-ui, sans-serif";
+    for (let v = -LIM; v <= LIM; v++) {
+      g.beginPath(); g.moveTo(ox + v * S, oy - 3); g.lineTo(ox + v * S, oy + 3); g.moveTo(ox - 3, oy - v * S); g.lineTo(ox + 3, oy - v * S); g.stroke();
+      if (v) {
+        g.textAlign = "center"; g.fillText(String(v), ox + v * S, oy + 15);
+        g.textAlign = "right"; g.fillText(String(v), ox - 7, oy - v * S + 4);
+      }
+    }
+    g.font = "12.5px 'Bricolage Grotesque', system-ui, sans-serif";
+    g.textAlign = "center"; g.fillText("Real (Re)", ox, oy + LIM * S + 28);
+    g.save(); g.translate(ox - LIM * S - 26, oy); g.rotate(-Math.PI / 2); g.fillText("Imag (Im)", 0, 0); g.restore();
+
+    /* the real and imaginary axes, coloured to match the two cut plots */
+    g.save(); g.lineWidth = 1.5; g.globalAlpha = 0.4;
+    g.strokeStyle = pal.cx; g.beginPath(); g.moveTo(ox - LIM * S, oy); g.lineTo(ox + LIM * S, oy); g.stroke();
+    g.strokeStyle = pal.cy; g.beginPath(); g.moveTo(ox, oy - LIM * S); g.lineTo(ox, oy + LIM * S); g.stroke();
+    g.restore();
+
+    /* density contours of Z: 1σ, 2σ, 3σ (faint), and the level set through z (bold) */
+    g.setLineDash([3, 5]); g.lineWidth = 1; g.strokeStyle = pal.muted;
+    [1, 2, 3].forEach((k) => { if (Math.abs(k - K) > 0.01) { contour(k, ox, oy, S); } });
+    g.setLineDash([]); g.lineWidth = 2.6; g.strokeStyle = pal.accent; contour(K, ox, oy, S);
+
+    /* sample cloud of Z (faint) and the same samples rotated by theta (accent):
+       the two clouds coincide only when Z is circularly symmetric */
+    {
+      const { a, b, c } = cov, l1 = Math.sqrt(a), l2 = b / l1, l3 = Math.sqrt(Math.max(0, c - l2 * l2));
+      const ct = Math.cos(th), sn = Math.sin(th), rotated = th > 0.02;
+      g.save(); g.beginPath(); g.rect(ox - LIM * S, oy - LIM * S, 2 * LIM * S, 2 * LIM * S); g.clip();
+      g.fillStyle = pal.muted; g.globalAlpha = 0.45;
+      for (let i = 0; i < NS; i++) {
+        const x = l1 * gx[i], y = l2 * gx[i] + l3 * gy[i];
+        g.fillRect(ox + x * S - 1.2, oy - y * S - 1.2, 2.4, 2.4);
+      }
+      if (rotated) {
+        g.fillStyle = pal.accent; g.globalAlpha = 0.6;
+        for (let i = 0; i < NS; i++) {
+          const x = l1 * gx[i], y = l2 * gx[i] + l3 * gy[i];
+          const xr = x * ct - y * sn, yr = x * sn + y * ct;
+          g.fillRect(ox + xr * S - 1.2, oy - yr * S - 1.2, 2.4, 2.4);
+        }
+      }
+      g.restore();
+    }
+
+    /* z and its rotated copies at equal steps: all sit on the same contour only when Z is circular */
+    const pz = P(z0);
+    g.lineWidth = 1.2; g.strokeStyle = pal.muted; g.setLineDash([2, 4]);
+    for (let i = 1; i < COPIES; i++) {
+      const q = P(rot(z0, i * TAU / COPIES));
+      g.beginPath(); g.moveTo(ox, oy); g.lineTo(q.x, q.y); g.stroke();
+    }
+    g.setLineDash([]);
+    for (let i = 1; i < COPIES; i++) {
+      const q = P(rot(z0, i * TAU / COPIES));
+      g.fillStyle = pal.muted; g.beginPath(); g.arc(q.x, q.y, 4, 0, TAU); g.fill();
+    }
+    /* highlighted copy z' = e^{iθ} z */
+    const zr = rot(z0, th), pr = P(zr), a0 = Math.atan2(z0.y, z0.x);
+    if (th > 0.02) {
+      g.strokeStyle = pal.accent; g.lineWidth = 2; g.beginPath(); g.arc(ox, oy, 0.5 * S, -a0, -(a0 + th), true); g.stroke();
+      g.lineWidth = 1.6; g.strokeStyle = pal.text; g.beginPath(); g.moveTo(ox, oy); g.lineTo(pr.x, pr.y); g.stroke();
+    }
+    g.fillStyle = pal.accent; g.globalAlpha = 0.28; g.beginPath(); g.arc(pr.x, pr.y, 14, 0, TAU); g.fill(); g.globalAlpha = 1;
+    g.fillStyle = "#fff"; g.strokeStyle = pal.accent; g.lineWidth = 3; g.beginPath(); g.arc(pr.x, pr.y, 6.5, 0, TAU); g.fill(); g.stroke();
+    g.fillStyle = pal.text; g.beginPath(); g.arc(pz.x, pz.y, 4.5, 0, TAU); g.fill();
+    g.textAlign = "left"; g.fillStyle = pal.text; g.fillText("z", pz.x + 8, pz.y - 8);
+    if (th > 0.02) { g.fillText("z′", pr.x + 10, pr.y - 10); }
+  }
+
+  /* axis cuts of the density: f(x,0) and f(0,y). REF is the circular case (variances 1/2, rho 0) drawn as the purple ghost. */
+  const CUT_TOP = 0.9;
+  const REF = (t) => Math.exp(-t * t) / Math.PI;
+  function cutV(w, t) {
+    const { a, b, c } = cov, det = a * c - b * b;
+    return Math.exp(-0.5 * (w === "x" ? c : a) * t * t / det) / (TAU * Math.sqrt(det));
+  }
+  function drawCut(el, w, col) {
+    const d = Math.min(2, window.devicePixelRatio || 1), cw = el.clientWidth, chh = el.clientHeight;
+    if (!cw || !chh) { return; }
+    const Wp = Math.round(cw * d), Hp = Math.round(chh * d);
+    if (el.width !== Wp || el.height !== Hp) { el.width = Wp; el.height = Hp; }
+    const k = el.getContext("2d");
+    k.setTransform(d, 0, 0, d, 0, 0); k.clearRect(0, 0, cw, chh);
+    const L = 48, Rm = 14, T = 12, B = 36, pw = cw - L - Rm, ph = chh - T - B;
+    const X = (v) => L + (v + LIM) / (2 * LIM) * pw, Y = (v) => T + ph - v / CUT_TOP * ph;
+    k.font = "11px 'Bricolage Grotesque', system-ui, sans-serif"; k.lineWidth = 1;
+    k.fillStyle = pal.muted; k.strokeStyle = pal.border;
+    [0, 0.3, 0.6, 0.9].forEach((v) => {
+      k.beginPath(); k.moveTo(L, Y(v)); k.lineTo(L + pw, Y(v)); k.stroke();
+      k.textAlign = "right"; k.fillText(v.toFixed(1), L - 7, Y(v) + 4);
+    });
+    for (let v = -LIM; v <= LIM; v++) {
+      k.beginPath(); k.moveTo(X(v), T + ph); k.lineTo(X(v), T + ph + 4); k.stroke();
+      k.textAlign = "center"; k.fillText(String(v), X(v), T + ph + 17);
+    }
+    k.setLineDash([2, 4]); k.beginPath(); k.moveTo(X(0), T); k.lineTo(X(0), T + ph); k.stroke(); k.setLineDash([]);
+    k.textAlign = "center"; k.fillText(w === "x" ? "Real (x), at y = 0" : "Imag (y), at x = 0", L + pw / 2, chh - 4);
+    k.save(); k.translate(11, T + ph / 2); k.rotate(-Math.PI / 2); k.fillText("f", 0, 0); k.restore();
+
+    k.save(); k.beginPath(); k.rect(L, T, pw, ph); k.clip();
+    k.lineJoin = "round"; k.lineCap = "round";
+    const path = (fn) => {
+      k.beginPath();
+      for (let i = 0; i <= 160; i++) { const t = -LIM + 2 * LIM * i / 160; if (i) { k.lineTo(X(t), Y(fn(t))); } else { k.moveTo(X(t), Y(fn(t))); } }
+      k.stroke();
+    };
+    /* ghost: wide soft purple band under the live curve, plus a thin dashed purple line over it */
+    k.globalAlpha = 0.3; k.strokeStyle = pal.ghost; k.lineWidth = 9; path(REF);
+    k.globalAlpha = 1; k.strokeStyle = col; k.lineWidth = 2.8; path((t) => cutV(w, t));
+    k.strokeStyle = pal.ghost; k.lineWidth = 1.6; k.setLineDash([6, 4]); path(REF); k.setLineDash([]);
+    k.restore();
+  }
+  function drawCuts() { drawCut($("csCutX"), "x", pal.cx); drawCut($("csCutY"), "y", pal.cy); }
+
+  function text() {
+    const th = st.t * Math.PI / 180, { a, b, c } = cov;
+    const pc = Math.hypot(a - c, 2 * b), circ = pc < 0.006;
+    const fz = dens(z0.x, z0.y), zr = rot(z0, th), fr = dens(zr.x, zr.y);
+    let lo = Infinity, hi = -Infinity;
+    for (let i = 0; i < COPIES; i++) { const q = rot(z0, i * TAU / COPIES), v = dens(q.x, q.y); lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    setT($("csVx"), f3(fz)); setT($("csVy"), f3(fr)); setT($("csC"), f3(hi - lo)); setT($("csP"), f2(pc));
+    setT($("csImbV"), a.toFixed(2) + " : " + c.toFixed(2)); setT($("csRhoV"), f2(st.r)); setT($("csThV"), Math.round(st.t) + "°");
+    $("csBadge").classList.toggle("ok", circ);
+    setT($("csBadgeT"), circ ? "Circularly symmetric: f is the same at every angle" : "Not circular: f changes with angle");
+    [...$("csPre").children].forEach((bn) => {
+      const p = bn.dataset.p.split(",").map(Number);
+      bn.classList.toggle("active", Math.abs(p[0] - st.s) < 0.01 && Math.abs(p[1] - st.r) < 0.01);
+    });
+  }
+
+  function frame(now) {
+    raf = 0; if (!vis) { return; }
+    const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now;
+    let busy = false;
+    const k = reduce ? 1 : 1 - Math.exp(-dt / 0.07);
+    ["s", "r"].forEach((p) => {
+      const d = tg[p] - st[p]; if (d === 0) { return; }
+      if (Math.abs(d) < 0.0005) { st[p] = tg[p]; } else { st[p] += d * k; busy = true; }
+      ui[p].value = st[p]; fill(ui[p]);
+    });
+    derive(); text(); draw(); drawCuts();
+    if (busy) { req(); }
+  }
+  function req() { if (!raf && vis) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+
+  ui.s.addEventListener("input", () => { let v = +ui.s.value; if (v < 0.515) { v = 0.5; ui.s.value = v; } st.s = tg.s = v; fill(ui.s); req(); });
+  ui.r.addEventListener("input", () => { let v = +ui.r.value; if (Math.abs(v) < 0.03) { v = 0; ui.r.value = 0; } st.r = tg.r = v; fill(ui.r); req(); });
+  ui.t.addEventListener("input", () => { st.t = +ui.t.value; fill(ui.t); req(); });
+  $("csPre").addEventListener("click", (e) => {
+    const bn = e.target.closest("button[data-p]"); if (!bn) { return; }
+    const p = bn.dataset.p.split(",").map(Number); tg.s = p[0]; tg.r = p[1]; req();
+  });
+
+  new MutationObserver(() => { readPal(); req(); }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  if (window.ResizeObserver) { const ro = new ResizeObserver(() => req()); [cv, $("csCutX"), $("csCutY")].forEach((e) => ro.observe(e)); }
+  if (!vis) {
+    new IntersectionObserver((es) => { vis = es[0].isIntersecting; if (vis) { req(); } }, { threshold: 0.05 }).observe($("wcirc"));
+  }
+  readPal(); derive(); [ui.s, ui.r, ui.t].forEach(fill); req();
+})();
+</script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const cfg = { displayModeBar: false, responsive: false, scrollZoom: false, doubleClick: false };
+  const pal = () => {
+    const light = document.body.classList.contains("light");
+    return light
+      ? { text:"#0b1124", muted:"#3b4767", grid:"#b6c1db", accent:"#3b3bdb", line:"#0b1124", fill:"rgba(59,59,219,0.35)" }
+      : { text:"#e9edf8", muted:"#9aa5c4", grid:"#263052", accent:"#8593ff", line:"#ffffff", fill:"rgba(133,147,255,0.45)" };
+  };
+  const base = (p) => ({
+    paper_bgcolor:"rgba(0,0,0,0)", plot_bgcolor:"rgba(0,0,0,0)",
+    font:{ family:"Bricolage Grotesque, system-ui, sans-serif", color:p.text, size:12 },
+    margin:{ l:54, r:16, t:10, b:44 }
+  });
+
+  /* ---------- Q function ---------- */
+  function erfc(x) {
+    const z = Math.abs(x), t = 1/(1 + 0.5*z);
+    const r = t*Math.exp(-z*z - 1.26551223 + t*(1.00002368 + t*(0.37409196 + t*(0.09678418 +
+      t*(-0.18628806 + t*(0.27886807 + t*(-1.13520398 + t*(1.48851587 + t*(-0.82215223 + t*0.17087277)))))))));
+    return x >= 0 ? r : 2 - r;
+  }
+  const Q = (x) => 0.5*erfc(x/Math.SQRT2);
+  const q = { mu:$("qmu"), sg:$("qsg"), a:$("qa") };
+  const fmt = (v) => (v !== 0 && v < 1e-3) ? v.toExponential(3) : v.toFixed(4);
+
+  function drawQ() {
+    const p = pal();
+    const mu = +q.mu.value, sg = +q.sg.value, a = +q.a.value;
+    $("qmuV").textContent = mu.toFixed(1);
+    $("qsgV").textContent = sg.toFixed(1);
+    $("qaV").textContent = a.toFixed(1);
+    const t = (a - mu)/sg, val = Q(t);
+
+    /* pdf with shaded tail */
+    const N = 400, lo = -6, hi = 8;
+    const px = Array.from({ length:N+1 }, (_, i) => lo + (hi-lo)*i/N);
+    const pdf = (x) => Math.exp(-0.5*((x-mu)/sg)**2) / (sg*Math.sqrt(2*Math.PI));
+    const tx = px.filter((x) => x >= a), ty = tx.map(pdf);
+    if (tx.length) { tx.unshift(a); ty.unshift(pdf(a)); }
+    const tr1 = [
+      { type:"scatter", mode:"lines", x:tx, y:ty, fill:"tozeroy", fillcolor:p.fill, line:{ width:0 }, hoverinfo:"skip", name:"P(X>a)" },
+      { type:"scatter", mode:"lines", x:px, y:px.map(pdf), line:{ color:p.line, width:2 }, name:"density", hoverinfo:"skip" }
+    ];
+    const lay1 = Object.assign(base(p), {
+      showlegend:false,
+      dragmode:false,
+      xaxis:{ title:"x", range:[lo, hi], gridcolor:p.grid, zeroline:false, fixedrange:true },
+      yaxis:{ title:"f(x)", range:[0, 0.85], gridcolor:p.grid, zeroline:false, fixedrange:true },
+      shapes:[{ type:"line", x0:a, x1:a, y0:0, y1:pdf(a) + 0.05, line:{ color:p.accent, width:1.5, dash:"dash" } }],
+      annotations:[{ x:a, y:pdf(a) + 0.05, text:"a = " + a.toFixed(1), showarrow:false, yanchor:"bottom", font:{ color:p.accent } }]
+    });
+    Plotly.react("plotQpdf", tr1, lay1, cfg);
+
+
+    $("qt").textContent = t.toFixed(2);
+    $("qval").textContent = fmt(val);
+    $("qcdf").textContent = (1 - val).toFixed(4);
+  }
+
+
+  Object.values(q).forEach((el) => el.addEventListener("input", drawQ));
+  $("theme").addEventListener("click", () => { drawQ(); if (window.__updateCurve) window.__updateCurve(); });
+
+  const go = () => { drawQ(); if (window.__updateCurve) window.__updateCurve(); };
+  window.addEventListener("load", go);
+  if (document.readyState === "complete") go();
+})();
+</script>
+</body>
+</html>
